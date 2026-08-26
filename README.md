@@ -2,6 +2,10 @@
 
 مركز GitHub Pages المنظم لخدمات **BELL SYSTEM** في الشارقة. يجمع أدلة الصرف الصحي ومكافحة الحشرات والآفات ومكافحة الحمام، ويربط كل دليل بصفحات الخدمة الأصلية على الموقع الرسمي.
 
+## مركز الخدمات
+
+- [فتح مركز جميع خدمات BELL SYSTEM](https://bellsystem35.github.io/-24-BELL-SYSTEM/services/)
+
 ## الموقع الرسمي والتواصل
 
 - [BELL SYSTEM](https://bellsystem35.com/)
