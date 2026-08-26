@@ -26,6 +26,8 @@
 - [تنظيف بالوعات المجاري](https://bellsystem35.github.io/-24-BELL-SYSTEM/drain-cleaning-sharjah/)
 - [شفط المجاري والبيارات](https://bellsystem35.github.io/-24-BELL-SYSTEM/sewer-suction-sharjah/)
 - [معالجة الروائح الكريهة للمجاري](https://bellsystem35.github.io/-24-BELL-SYSTEM/sewer-odor-treatment-sharjah/)
+- [صيانة مجاري الصرف الصحي](https://bellsystem35.github.io/-24-BELL-SYSTEM/sewer-maintenance-sharjah/)
+- [طوارئ الصرف الصحي](https://bellsystem35.github.io/-24-BELL-SYSTEM/sewer-emergency-sharjah/)
 
 ## وظيفة المستودع
 
