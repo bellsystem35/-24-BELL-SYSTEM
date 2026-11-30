@@ -1,4 +1,4 @@
-#sharjah, #dubai, #insulation, #drainage, #pest, #areas {
+#sharjah, #dubai, #insulation, #insulation .directory-card[id], #drainage, #pest, #areas {
   scroll-margin-top: 5rem;
 }
 
@@ -56,7 +56,7 @@
   margin-block-end: 1rem;
 }
 
-.city-links {
+.city-links, .directory-card > .guide-actions {
   margin-top: auto;
 }
 
