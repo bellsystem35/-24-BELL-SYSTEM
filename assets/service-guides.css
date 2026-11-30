@@ -1,0 +1,93 @@
+#dubai, #insulation, #drainage, #pest, #areas {
+  scroll-margin-top: 5rem;
+}
+
+#dubai {
+  border-inline-start: 4px solid #0d8077;
+}
+
+.service-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .75rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.service-links a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: 48px;
+  padding: .7rem 1rem;
+  background: #f5faf9;
+  color: #075852;
+  border: 1px solid #c8dddc;
+  border-radius: .75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.directory-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.directory-card h3 {
+  margin: .25rem 0 0;
+  color: #0f5f59;
+  font-size: 1.1rem;
+}
+
+.directory-card p {
+  color: #475569;
+  margin: .25rem 0 .75rem;
+}
+
+.city-links, .guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.city-links {
+  margin-top: auto;
+}
+
+.guide-actions {
+  margin-top: 1rem;
+}
+
+.city-links a, .guide-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .9rem;
+  border: 1px solid #a5c9c5;
+  border-radius: .65rem;
+  background: white;
+  color: #075852;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guide-actions a:first-child {
+  background: #075852;
+  color: #fff;
+}
+
+.city-links a:hover, .service-links a:hover, .guide-actions a:hover {
+  text-decoration: underline;
+}
+
+.city-links a:focus-visible, .service-links a:focus-visible, .guide-actions a:focus-visible {
+  outline: 3px solid #07506a;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .card, a { transition: none; }
+}
