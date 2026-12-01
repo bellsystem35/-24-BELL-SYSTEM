@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, limited check of public WordPress contact details.
 
-This retrieves the currently served HTML from twenty-five explicitly named URLs.
+This retrieves the currently served HTML from twenty-nine explicitly named URLs.
 It does not access WordPress admin, change content, or test Google indexing.
 HTTP 403/429 or network errors are inconclusive rather than SEO failures.
 """
@@ -21,6 +21,12 @@ OLD_PHONE = "0528913062"
 PAGES = [
     ("الرئيسية", "/"),
     ("نموذج الحجز", "/book-service/"),
+    # These indexed or discoverable drain-cleaning guides showed a legacy number
+    # in older public Google snippets. Inspect live HTML before concluding it persists.
+    ("دليل مناطق تنظيف البالوعات", "/تنظيف-بالوعات-المجاري-في-مناطق-الشارقة/"),
+    ("مقال تنظيف البالوعات بحسب المنطقة - أبريل", "/2026/04/12/تنظيف-البالوعات-في-مناطق-الشارقة/"),
+    ("تنظيف بالوعات المنازل والفلل - نوفمبر", "/2026/11/06/تنظيف-بالوعات-المنازل-والفلل-في-الشار/"),
+    ("تنظيف بالوعات الأحواش - نوفمبر", "/2026/11/06/تنظيف-بالوعات-الأحواش-الخارجية-في-الش/"),
     ("المتجر", "/shop/"),
     # Six additional indexed public pages have old-number search snippets;
     # inspect live HTML before treating those snippets as current.
