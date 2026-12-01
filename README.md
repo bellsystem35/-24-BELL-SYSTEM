@@ -99,7 +99,7 @@
 
 لا توجد في كود الموقع نقطة نهاية لتسجيل دخول الزوار، ولا يجمع كلمات المرور أو يصدر رموز وصول أو تجديد. لا ينشئ الكود جلسات مستخدمين ولا يحفظ بيانات اعتماد في تخزين المتصفح. معرفات الأماكن في روابط Google و2GIS ليست بيانات اعتماد لهذا الموقع.
 
-مصادقة تعديل المستودع والنشر عبر GitHub منفصلة عن زيارة الموقع العام. تُدار صلاحيات التعديل وإعدادات النشر لدى GitHub، ولا توجد بيانات اعتماد للنشر في ملفات HTML أو JavaScript المنشورة. لا يتضمن المستودع سير عمل GitHub Actions مخصصًا؛ إعدادات النشر على GitHub ليست جزءًا من كود صفحات الزوار.
+مصادقة تعديل المستودع والنشر عبر GitHub منفصلة عن زيارة الموقع العام. تُدار صلاحيات التعديل وإعدادات النشر لدى GitHub، ولا توجد بيانات اعتماد للنشر في ملفات HTML أو JavaScript المنشورة. يحتوي المستودع على سير عمل GitHub Actions لفحص جودة الصفحات والروابط والاتصال وأدلة Blogger، إضافة إلى نشر GitHub Pages. هذه التشغيلات منفصلة عن كود زوار الموقع، ولا تحتوي على بيانات دخول للحجز أو صلاحية تعديل Blogger أو WordPress من داخل صفحات الزائر.
 
 ## الموقع الرسمي والتواصل
 
@@ -141,6 +141,16 @@
 | العزل الصوتي | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-soundproofing-sharjah/) |
 
 - [أنواع العزل وخيارات المعاينة في مركز الخدمات](services/index.html#insulation)
+
+## تشغيل فحوص الجودة والمتابعة
+
+- [Site links and SEO quality](.github/workflows/site-quality.yml): تدقيق ملفات صفحات GitHub Pages، الروابط الداخلية، canonical، عناصر العناوين والبيانات المنظمة، مع اختبارات وحدة محلية.
+- [Important external links review](.github/workflows/external-links.yml): فحص محدود لوجهات الخدمة الرسمية وفق جدول أسبوعي؛ يُستثنى Blogger افتراضيًا من الزحف الآلي لتجنب تقييد الطلبات.
+- [Official WordPress contact consistency](.github/workflows/official-contacts.yml): قراءة عينة من صفحات الموقع الرسمي للتحقق من تطابق أرقام التواصل الظاهرة وروابط `tel:` وواتساب.
+- [Public Blogger SEO audit](.github/workflows/blogger-audit.yml): عينة أسبوعية دوارة بحد أقصى 16 رابطًا، مع إيقاف طلبات المقالات بعد تكرار `HTTP 429`. تُعامل وجهات `google.com/sorry` على أنها تقييد غير حاسم، لا مقالات مفقودة.
+- [Blogger mobile redirect sample](.github/workflows/blogger-mobile.yml) و[Verify legacy Blogger URLs](.github/workflows/blogger-legacy-verify.yml): فحوص يدوية محدودة للتحويلات والروابط القديمة، لا تغيّر إعدادات Blogger.
+
+**حدود النتائج:** نجاح GitHub Actions ونشر HTML لا يعني فهرسة Google للصفحات أو احتساب روابط خلفية للموقع الرسمي. لمعرفة الحالة استخدم [تقرير Google Search Console وأمثلة الأعطال](https://github.com/bellsystem35/-24-BELL-SYSTEM/issues/15)؛ ولتحليل تصدير CSV من Google محليًا، راجع [دليل تحليل أخطاء الفهرسة](docs/search-console-export-triage.md). لا تنشر ملفات التصدير الخاصة أو تُنشئ تحويلات تلقائية اعتمادًا على أخطاء 403/429.
 
 ## فهرسة أدلة GitHub Pages
 
