@@ -163,6 +163,14 @@ def check():
             problems.append(f"{path}: page has noindex")
         if OLD_PHONE.search(page.raw):
             problems.append(f"{path}: old contact phone appears")
+        if path == "services/index.html":
+            # A Dubai-branded WhatsApp CTA must never silently route to Sharjah's phone.
+            mismatches = re.findall(
+                r'<a\b[^>]*href=["\']https://wa\.me/971559550350[^"\']*["\'][^>]*>\s*واتساب دبي\s*</a>',
+                page.raw, flags=re.IGNORECASE,
+            )
+            if mismatches:
+                problems.append(f"{path}: {len(mismatches)} Dubai WhatsApp CTA(s) use Sharjah recipient")
         check_jsonld(path, page, problems)
         for _, href in page.refs:
             try:
