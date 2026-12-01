@@ -46,14 +46,30 @@ MAX_PAGES = 16  # Sample weekly instead of repeatedly crawling every article.
 STOP_AFTER_RATE_LIMITS = 2  # Do not keep making requests when Blogger returns HTTP 429.
 
 
+def is_google_sorry_url(url):
+    """Recognize Google's throttle challenge, not a Blogger page redirect."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    return (parts.scheme in ("http", "https")
+            and (host == "google.com" or host.endswith(".google.com"))
+            and (parts.path == "/sorry" or parts.path.startswith("/sorry/")))
+
+
 def request(url):
     req = Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/xml,text/xml,*/*"}, method="GET")
     try:
         with urlopen(req, timeout=14) as res:
+            final = res.geturl()
+            if is_google_sorry_url(final):
+                # A challenge can return HTTP 200; do not parse it as Blogger HTML.
+                # Strip Google challenge query parameters from public audit logs.
+                return 429, "", "https://www.google.com/sorry/", ""
             raw = res.read(600_000)
             encoding = res.headers.get_content_charset() or "utf-8"
-            return res.status, raw.decode(encoding, errors="replace"), res.geturl(), res.headers.get("X-Robots-Tag", "")
+            return res.status, raw.decode(encoding, errors="replace"), final, res.headers.get("X-Robots-Tag", "")
     except HTTPError as exc:
+        if is_google_sorry_url(exc.geturl()):
+            return 429, "", "https://www.google.com/sorry/", ""
         return exc.code, "", exc.geturl(), exc.headers.get("X-Robots-Tag", "")
     except (URLError, TimeoutError, OSError) as exc:
         return None, "", str(exc)[:100], ""
@@ -334,6 +350,7 @@ def main():
                            f"({repeated_heading[0][1]}/{len(html_ok)} HTTP 200 pages).") if repeated_heading else "No secondary H1 captured."
     summary = ["## Public Blogger SEO audit (read-only)", "",
         "This audits public HTML signals only; it is **not** a Google indexing report.",
+        "A redirect to google.com/sorry counts as inconclusive throttling, even if the challenge returns HTTP 200.",
         f"Crawl budget: up to {MAX_PAGES} URLs per run, rotating via sitemap weekly. "
         f"Stop requesting after {STOP_AFTER_RATE_LIMITS} HTTP 429 responses.",
         f"Robots.txt GET: {robots_status} (an inconclusive 404 here is not proof of Google blocking).",
