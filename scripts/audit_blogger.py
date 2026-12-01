@@ -79,6 +79,8 @@ class Signals(HTMLParser):
         self.meta_robots = []
         self.description = ""
         self.h1_count = 0
+        self.h1_parts = []
+        self.in_h1 = False
         self.image_count = 0
         self.images_without_alt = 0
         self.links_official = 0
@@ -89,6 +91,8 @@ class Signals(HTMLParser):
             self.in_title = True
         if tag == "h1":
             self.h1_count += 1
+            self.h1_parts.append("")
+            self.in_h1 = True
         if tag == "link" and "canonical" in (a.get("rel") or "").lower().split():
             self.canonicals.append(a.get("href") or "")
         if tag == "meta":
@@ -107,10 +111,14 @@ class Signals(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
+        if tag == "h1":
+            self.in_h1 = False
 
     def handle_data(self, value):
         if self.in_title:
             self.title += value
+        if self.in_h1 and self.h1_parts:
+            self.h1_parts[-1] += value
 
 
 def main():
@@ -164,18 +172,26 @@ def main():
             note.append("Redirected to " + final)
         records.append({"url": url, "http": status or "network-error", "title": s.title.strip()[:150],
                         "canonical": canonical, "robots": robots, "description": s.description[:180],
-                        "h1": s.h1_count if status == 200 else "", "official_links": s.links_official if status == 200 else "",
+                        "h1": s.h1_count if status == 200 else "",
+                        "h1_texts": " | ".join(" ".join(part.split())[:160] for part in s.h1_parts) if status == 200 else "",
+                        "official_links": s.links_official if status == 200 else "",
                         "images_missing_alt": s.images_without_alt if status == 200 else "",
                         "note": "; ".join(note)})
         if i < len(urls) - 1:
-            time.sleep(0.8)
+            # Respect Blogger resources; rate limits are inconclusive, not missing pages.
+            time.sleep(2.0 if status != 429 else 6.0)
 
     with OUTPUT.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "official_links", "images_missing_alt", "note"])
+        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "h1_texts", "official_links", "images_missing_alt", "note"])
         writer.writeheader()
         writer.writerows(records)
 
     counts = Counter(str(r["http"]) for r in records)
+    html_ok = [r for r in records if r["http"] == 200]
+    self_canonical = sum(r["canonical"] == r["url"] for r in html_ok)
+    multiple_h1 = sum(int(r["h1"] or 0) > 1 for r in html_ok)
+    explicit_noindex = sum("noindex" in r["robots"].lower() for r in html_ok)
+    official_links = sum(int(r["official_links"] or 0) for r in html_ok)
     summary = ["## Public Blogger SEO audit (read-only)", "",
         "This audits public HTML signals only; it is **not** a Google indexing report.",
         f"Robots.txt GET: {robots_status}.",
@@ -183,6 +199,10 @@ def main():
     for u, status, count, valid in map_report:
         summary.append(f"| {u} | {status} | {count} | {'yes' if valid else 'unverified'} |")
     summary.extend(["", f"Checked {len(records)} URLs. HTTP statuses: {dict(counts)}.",
+                    f"Self-canonical: {self_canonical}/{len(html_ok)} successfully fetched pages.",
+                    f"Explicit noindex: {explicit_noindex}.",
+                    f"Pages with more than one H1: {multiple_h1}/{len(html_ok)}. This may be a theme layout pattern, not proof of failed indexing.",
+                    f"Total official-site links in these pages: {official_links}, including any sitewide header/footer links. Count alone is not a quality metric.",
                     "", "| URL | HTTP | Canonical | Noindex | Official links | Note |",
                     "|---|---|---|---|---:|---|"])
     for row in records:
