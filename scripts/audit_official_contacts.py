@@ -21,6 +21,10 @@ OLD_PHONE = "0528913062"
 PAGES = [
     ("الرئيسية", "/"),
     ("نموذج الحجز", "/book-service/"),
+    # Prioritize two Sharjah pages with cached old-number snippets, including
+    # a guide linked directly from GitHub Pages. Do not infer live HTML from snippets.
+    ("دليل مناطق تنظيف البالوعات", "/تنظيف-بالوعات-المجاري-في-مناطق-الشارقة/"),
+    ("مقال تنظيف البالوعات بحسب المنطقة - أبريل", "/2026/04/12/تنظيف-البالوعات-في-مناطق-الشارقة/"),
     # Dubai/Al Nahrayn pages shown in stale search snippets; determine live recipients.
     # Different company brands may legitimately use different phone numbers.
     # Audit is read-only and flags mismatches for verification, never auto-replaces.
@@ -33,10 +37,8 @@ PAGES = [
     ("تشخيص بطء تصريف دبي", "/2026/11/06/تشخيص-بطء-تصريف-المجاري-في-دبي-شركة-ال/"),
     ("دليل دبي العددي 8544", "/2026/11/06/8544/"),
     ("دليل دبي العددي 8552", "/2026/11/06/8552/"),
-    # These indexed or discoverable drain-cleaning guides showed a legacy number
-    # in older public Google snippets. Inspect live HTML before concluding it persists.
-    ("دليل مناطق تنظيف البالوعات", "/تنظيف-بالوعات-المجاري-في-مناطق-الشارقة/"),
-    ("مقال تنظيف البالوعات بحسب المنطقة - أبريل", "/2026/04/12/تنظيف-البالوعات-في-مناطق-الشارقة/"),
+    # Other Sharjah guides with legacy numbers in older search snippets.
+    # Their current published HTML must be checked before any CMS edit.
     ("تنظيف بالوعات المنازل والفلل - نوفمبر", "/2026/11/06/تنظيف-بالوعات-المنازل-والفلل-في-الشار/"),
     ("تنظيف بالوعات الأحواش - نوفمبر", "/2026/11/06/تنظيف-بالوعات-الأحواش-الخارجية-في-الش/"),
     ("المتجر", "/shop/"),
