@@ -31,6 +31,23 @@ class PostBodyLinkTests(unittest.TestCase):
         self.assertEqual(parser.nofollow_count, 1)
         self.assertEqual(len(parser.destinations), 2)
 
+    def test_contextual_links_exclude_non_web_schemes_and_lookalikes(self):
+        markup = """
+        <div class="post-body">
+          <a href="https://bellsystem35.com/valid/">Valid</a>
+          <a href="HTTP://WWW.BELLSYSTEM35.COM/another/">Case variant</a>
+          <a href="ftp://bellsystem35.com/archive/">FTP is not a web backlink</a>
+          <a href="javascript://bellsystem35.com/unsafe/">Not a hyperlink</a>
+          <a href="https://bellsystem35.com.evil.example/no/">Lookalike</a>
+          <a href="https://other.example/?to=bellsystem35.com">Third-party</a>
+        </div>
+        """
+        parser = PostBodyLinks()
+        parser.feed(markup)
+        self.assertTrue(parser.detected)
+        self.assertEqual(parser.count, 2)
+        self.assertEqual(len(parser.destinations), 2)
+
     def test_whole_page_official_links_match_contextual_host_rules(self):
         from scripts.audit_blogger import Signals
         markup = """
