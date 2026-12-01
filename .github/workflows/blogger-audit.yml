@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - name: Inspect rotating Blogger sitemap sample and public SEO signals
         run: python scripts/audit_blogger.py
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: blogger-public-seo-report
           path: blogger-public-audit.csv
