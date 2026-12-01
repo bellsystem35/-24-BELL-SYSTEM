@@ -1,0 +1,21 @@
+name: Blogger mobile redirect sample
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: blogger-mobile-redirect-sample
+  cancel-in-progress: false
+jobs:
+  mobile-redirect-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate mobile redirect classifier offline
+        run: python -m unittest scripts.test_blogger_mobile
+      - name: Inspect only two sample Blogger article paths
+        run: python scripts/check_blogger_mobile.py
