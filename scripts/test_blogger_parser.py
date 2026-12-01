@@ -31,6 +31,20 @@ class PostBodyLinkTests(unittest.TestCase):
         self.assertEqual(parser.nofollow_count, 1)
         self.assertEqual(len(parser.destinations), 2)
 
+    def test_whole_page_official_links_match_contextual_host_rules(self):
+        from scripts.audit_blogger import Signals
+        markup = """
+        <a href="https://bellsystem35.com/">Apex</a>
+        <a href="http://www.bellsystem35.com/booking/">WWW http</a>
+        <a href="https://www.bellsystem35.com/drain/">WWW https</a>
+        <a href="https://bellsystem35.com.evil.example/">Lookalike</a>
+        <a href="https://other.example/?next=https://bellsystem35.com/">Other</a>
+        <a href="/local/">Relative</a>
+        """
+        parser = Signals()
+        parser.feed(markup)
+        self.assertEqual(parser.links_official, 3)
+
     def test_missing_post_body_marker_is_unknown_not_zero(self):
         parser = PostBodyLinks()
         parser.feed('<a href="https://bellsystem35.com/">A</a>')
