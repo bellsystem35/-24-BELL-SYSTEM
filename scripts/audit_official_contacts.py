@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, limited check of public WordPress contact details.
 
-This retrieves the currently served HTML from seven explicitly named URLs.
+This retrieves the currently served HTML from ten explicitly named URLs.
 It does not access WordPress admin, change content, or test Google indexing.
 HTTP 403/429 or network errors are inconclusive rather than SEO failures.
 """
@@ -26,6 +26,9 @@ PAGES = [
     ("تسليك مجاري الشارقة", "/تسليك-مجاري-في-الشارقة-فتح-الانسدادات/"),
     ("تسليك مجاري المجاز", "/تسليك-مجاري-المجاز/"),
     ("تنظيف البالوعات", "/خدمة-تنظيف-بالوعات/"),
+    ("مكافحة النمل الأبيض بالشارقة", "/مكافحة-النمل-الأبيض-في-الشارقة/"),
+    ("فحص النمل الأبيض بالشارقة", "/فحص-النمل-الأبيض-في-الشارقة-علامات-الإ/"),
+    ("الدليل الرسمي لمكافحة الحشرات بالشارقة", "/مكافحة-الحشرات-في-الشارقة-النمل-الأبي/"),
 ]
 PHONE_PATTERN = re.compile(
     r"(?<!\d)(?:\+?971[\s().-]*|0[\s().-]*)5(?:[\s().-]*\d){8}(?!\d)"
@@ -146,7 +149,7 @@ def main():
         results.append(item)
         print(json.dumps(item, ensure_ascii=False))
         if item["http"] == 429:
-            print("Stopping after HTTP 429 (Blogger/WordPress rate limit caution).")
+            print("Stopping after HTTP 429 (WordPress rate limit caution).")
             break
     date = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     report = [
