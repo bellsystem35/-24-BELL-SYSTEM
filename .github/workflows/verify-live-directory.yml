@@ -1,0 +1,23 @@
+name: Verify published GitHub Pages contact routing
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * 2'
+permissions:
+  contents: read
+concurrency:
+  group: live-directory-verification
+  cancel-in-progress: false
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Offline verification tests
+        run: python -m unittest scripts.test_verify_live_directory
+      - name: Verify actual published page and JavaScript
+        run: python scripts/verify_live_directory.py
