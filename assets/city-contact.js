@@ -26,20 +26,23 @@
     document.dispatchEvent(new CustomEvent('service-city-change', { detail: { city } }));
   }
 
-  function selectCityFromHash() {
+  function selectCityFromUrl() {
     const section = window.location.hash;
+    const queryCity = new URL(window.location.href).searchParams.get('city');
     if (section === '#dubai') {
       selectCity('dubai');
     } else if (['#sharjah', '#start', '#areas'].includes(section)) {
       selectCity('sharjah');
-    } else if (!selectedCity) {
-      selectCity('sharjah');
+    } else {
+      selectCity(Object.hasOwn(cityLinks, queryCity) ? queryCity : 'sharjah');
     }
   }
 
   document.addEventListener('service-city-select', event => {
     selectCity(event.detail?.city);
   });
-  window.addEventListener('hashchange', selectCityFromHash);
-  selectCityFromHash();
+  window.addEventListener('hashchange', selectCityFromUrl);
+  window.addEventListener('popstate', selectCityFromUrl);
+  window.addEventListener('pageshow', selectCityFromUrl);
+  selectCityFromUrl();
 })();
