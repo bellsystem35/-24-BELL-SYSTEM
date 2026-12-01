@@ -3,6 +3,8 @@
 
 This does not test Google indexing or backlink attribution. HTTP 429, 403 and
 network errors are inconclusive; they are never described as broken links.
+An official service link redirected to the homepage or another host is flagged
+for manual review even if the final HTTP response is 200.
 """
 from html.parser import HTMLParser
 from pathlib import Path
@@ -78,6 +80,26 @@ def request_status(url, method):
         return None, str(error).replace("\n", " ")[:120]
 
 
+def official_destination_warning(source_url, final_url):
+    """Flag an official service link that resolves somewhere unrelated.
+
+    Preserve legitimate same-site canonical redirects as usable redirects;
+    never conclude that a redirected URL is the originally requested content.
+    """
+    official_hosts = {"bellsystem35.com", "www.bellsystem35.com"}
+    source = urlsplit(source_url)
+    destination = urlsplit(final_url)
+    if source.hostname not in official_hosts or destination.scheme not in ("http", "https"):
+        return None
+    if not destination.hostname or key(source_url) == key(final_url):
+        return None
+    if destination.hostname not in official_hosts:
+        return "رابط خدمة ينتقل إلى نطاق آخر"
+    if key(source_url)[1] != "/" and key(final_url)[1] == "/":
+        return "رابط خدمة ينتقل إلى الصفحة الرئيسية"
+    return "تحويل طبيعي إلى عنوان خدمة آخر"
+
+
 def review(url):
     status, detail = request_status(url, "HEAD")
     # A successful HEAD status does not always represent a readable HTML page.
@@ -88,8 +110,15 @@ def review(url):
         return "غير محسوم", "تعذر الاتصال"
     if status == 204:
         return "يحتاج فحصًا يدويًا", "HTTP 204: لا يوجد محتوى HTML في الاستجابة"
-    if 200 <= status < 400:
+    if 200 <= status < 300:
+        warning = official_destination_warning(url, detail)
+        if warning:
+            label = ("متاح عبر تحويل" if warning == "تحويل طبيعي إلى عنوان خدمة آخر"
+                     else "يحتاج مراجعة")
+            return label, f"HTTP {status}; {warning}: {detail}"
         return "متاح", f"HTTP {status}"
+    if 300 <= status < 400:
+        return "يحتاج مراجعة", f"HTTP {status}: لم تتأكد وجهة التحويل"
     if status in (404, 410):
         return "يحتاج فحصًا يدويًا", f"HTTP {status}"
     if status in (401, 403, 429):
