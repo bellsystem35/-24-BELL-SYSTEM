@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 import xml.etree.ElementTree as ET
@@ -44,6 +44,24 @@ def mobile_numbers(value):
     for match in UAE_MOBILE.finditer(value):
         digits = re.sub(r"[^0-9]", "", match.group(0))
         yield "0" + digits[3:] if digits.startswith("971") else digits
+
+
+def contact_action_numbers(href):
+    """Extract only the dialed phone/WhatsApp recipient, not message text."""
+    value = href.strip()
+    if value.lower().startswith("tel:"):
+        return list(mobile_numbers(value[4:]))
+    parts = urlsplit(value)
+    host = (parts.hostname or "").lower()
+    if host in ("wa.me", "www.wa.me"):
+        return list(mobile_numbers(parts.path))
+    if host in ("api.whatsapp.com", "web.whatsapp.com", "www.whatsapp.com"):
+        return list(mobile_numbers(" ".join(parse_qs(parts.query).get("phone", []))))
+    if parts.scheme.lower() == "whatsapp" and parts.netloc.lower() in ("send", ""):
+        return list(mobile_numbers(" ".join(parse_qs(parts.query).get("phone", []))))
+    return []
+
+
 OUTPUT = Path("blogger-public-audit.csv")
 MAX_PAGES = 16  # Sample weekly instead of repeatedly crawling every article.
 STOP_AFTER_RATE_LIMITS = 2  # Do not keep making requests when Blogger returns HTTP 429.
@@ -214,13 +232,10 @@ class ContactSignals(HTMLParser):
             self.ignored += 1
         if tag != "a":
             return
-        href = (dict(attrs).get("href") or "").lower()
-        is_action = href.startswith(("tel:", "whatsapp:")) or "wa.me/" in href or "whatsapp.com/" in href
-        if not is_action:
-            return
-        numbers = set(mobile_numbers(href))
-        self.legacy_action_links += LEGACY_PHONE in numbers
-        self.approved_action_links += APPROVED_PHONE in numbers
+        href = dict(attrs).get("href") or ""
+        recipients = set(contact_action_numbers(href))
+        self.legacy_action_links += LEGACY_PHONE in recipients
+        self.approved_action_links += APPROVED_PHONE in recipients
 
     def handle_endtag(self, tag):
         if tag in ("script", "style"):

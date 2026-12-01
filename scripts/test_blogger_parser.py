@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from scripts.audit_blogger import (
     BLOG, SITEMAPS, KNOWN, MAX_PAGES, PostBodyLinks, ContactSignals,
-    mobile_numbers, request, is_google_sorry_url, main,
+    mobile_numbers, contact_action_numbers, request, is_google_sorry_url, main,
 )
 
 
@@ -67,6 +67,31 @@ class PhoneAuditTests(unittest.TestCase):
         self.assertEqual(parser.legacy_text_mentions, 1)
         self.assertEqual(parser.legacy_action_links, 1)
         self.assertEqual(parser.approved_action_links, 1)
+
+
+    def test_whatsapp_message_old_number_is_not_mistaken_for_recipient(self):
+        markup = """
+        <a href="https://wa.me/971559550350?text=Old%20number%200528913062">Message</a>
+        <a href="https://api.whatsapp.com/send?phone=971559550350&amp;text=0528913062">Contact</a>
+        <a href="whatsapp://send?phone=971559550350&amp;text=0528913062">App</a>
+        """
+        parser = ContactSignals()
+        parser.feed(markup)
+        self.assertEqual(parser.legacy_text_mentions, 0)
+        self.assertEqual(parser.legacy_action_links, 0)
+        self.assertEqual(parser.approved_action_links, 3)
+        self.assertEqual(contact_action_numbers(
+            "https://wa.me/971559550350?text=0528913062"),
+            ["0559550350"],
+        )
+
+    def test_unsupported_or_misleading_domains_are_ignored(self):
+        self.assertEqual(contact_action_numbers(
+            "https://example.org/go/wa.me/971528913062"), [])
+        self.assertEqual(contact_action_numbers(
+            "https://evil.whatsapp.com/send?phone=971528913062"), [])
+        self.assertEqual(contact_action_numbers("mailto:0528913062@example.org"), [])
+        self.assertEqual(contact_action_numbers("tel:+971528913062"), ["0528913062"])
 
 
 class BloggerThrottleTests(unittest.TestCase):
