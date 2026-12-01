@@ -7,7 +7,7 @@ network errors are inconclusive; they are never described as broken links.
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 import os
 import time
@@ -60,7 +60,9 @@ def request_status(url, method):
         "User-Agent": "BELL-SYSTEM-Link-Audit/1.0 (GitHub Actions; 9 URLs)",
         "Accept": "text/html,application/xhtml+xml",
     }
-    req = Request(url, headers=headers, method=method)
+    parts = urlsplit(url)
+    safe_url = urlunsplit((parts.scheme, parts.netloc, quote(parts.path, safe="/%"), quote(parts.query, safe="=&%"), parts.fragment))
+    req = Request(safe_url, headers=headers, method=method)
     try:
         with urlopen(req, timeout=14) as result:
             if method == "GET":
