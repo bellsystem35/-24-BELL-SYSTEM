@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, limited check of public WordPress contact details.
 
-This retrieves the currently served HTML from nineteen explicitly named URLs.
+This retrieves the currently served HTML from twenty-five explicitly named URLs.
 It does not access WordPress admin, change content, or test Google indexing.
 HTTP 403/429 or network errors are inconclusive rather than SEO failures.
 """
@@ -22,6 +22,14 @@ PAGES = [
     ("الرئيسية", "/"),
     ("نموذج الحجز", "/book-service/"),
     ("المتجر", "/shop/"),
+    # Six additional indexed public pages have old-number search snippets;
+    # inspect live HTML before treating those snippets as current.
+    ("ابدأ من المشكلة", "/ابدأ-من-المشكلة-bell-system-لخدمات-الصرف-الصحي-و/"),
+    ("تسليك مجاري الخان", "/تسليك-مجاري-الخان-الشارقة/"),
+    ("صراصير المكاتب والمحلات", "/مكافحة-الصراصير-للمكاتب-والمحلات-في-ا/"),
+    ("خريطة صفحات مكافحة الصراصير", "/خريطة-صفحات-مكافحة-الصراصير-في-الشارق/"),
+    ("خدماتنا الرئيسية", "/خدماتنا-bell-system-مكافحة-الآفات-والصرف-الص/"),
+    ("صراصير المطابخ", "/مكافحة-صراصير-المطابخ-في-الشارقة-رش-صر/"),
     ("صيانة مجاري الصرف الصحي", "/صيانة-مجاري-الصرف-الصحي/"),
     ("باقة تسليك المجاري", "/product/باقة-تسليك-المجاري-في-الشارقة-bell-system/"),
     ("طوارئ الصرف الصحي بالمجاز", "/طوارئ-الصرف-الصحي-في-المجاز-الشارقة-24-س/"),
