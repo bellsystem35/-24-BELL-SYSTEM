@@ -161,6 +161,9 @@ def main():
         if rate_limits >= STOP_AFTER_RATE_LIMITS:
             records.append({
                 "url": url, "http": "deferred-429",
+                "title": "", "canonical": "", "robots": "", "description": "",
+                "h1": "", "h1_texts": "", "secondary_h1": "",
+                "official_links": "", "images_missing_alt": "",
                 "note": "Skipped after repeated HTTP 429; do not classify as missing",
             })
             continue
