@@ -1,0 +1,24 @@
+name: Important external links review
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.html'
+      - 'scripts/audit_external_links.py'
+      - '.github/workflows/external-links.yml'
+  schedule:
+    - cron: '25 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  external-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check important official and Blogger destinations
+        run: python scripts/audit_external_links.py
