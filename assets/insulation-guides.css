@@ -14,17 +14,6 @@ a:focus-visible, summary:focus-visible {
   outline: 3px solid #07506a;
   outline-offset: 4px;
 }
-.skip-link {
-  position: fixed;
-  top: -100px;
-  right: 16px;
-  z-index: 50;
-  padding: 12px 20px;
-  background: #fff;
-  color: #07506a;
-  border-radius: 10px;
-}
-.skip-link:focus { top: 12px; }
 .hero {
   padding: 68px 18px;
   text-align: center;

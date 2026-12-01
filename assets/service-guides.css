@@ -1,5 +1,29 @@
-main [id] {
+main#main, main [id] {
   scroll-margin-top: 5.5rem;
+}
+
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  inset-inline-start: 1rem;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-width: calc(100% - 2rem);
+  padding: .75rem 1.25rem;
+  border-radius: .625rem;
+  background: #fff;
+  color: #07506a;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: underline;
+  transform: translateY(calc(-100% - 2rem));
+  transition: none;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid #07506a;
+  outline-offset: 4px;
 }
 
 #dubai {
