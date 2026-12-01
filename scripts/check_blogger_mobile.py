@@ -85,6 +85,7 @@ def audit_one(path, fetch=fetch_once, pause=lambda: time.sleep(2)):
     first = fetch(original)
     result = {'path': path, 'initial_http': first.get('status'),
               'redirect_location': first.get('location', ''), 'mobile_http': '',
+              'mobile_redirect_location': '',
               'canonical': first.get('canonical', ''), 'assessment': 'غير حاسم'}
     status = first.get('status')
     if status in (403, 429) or status is None:
@@ -104,6 +105,7 @@ def audit_one(path, fetch=fetch_once, pause=lambda: time.sleep(2)):
     pause()
     second = fetch(urljoin(original, first['location']))
     result['mobile_http'] = second.get('status')
+    result['mobile_redirect_location'] = second.get('location', '')
     result['canonical'] = second.get('canonical', '')
     if second.get('status') in (403, 429) or second.get('status') is None:
         result['assessment'] = 'غير حاسم: تقييد أو تعذّر تحميل نسخة الهاتف'
@@ -111,6 +113,13 @@ def audit_one(path, fetch=fetch_once, pause=lambda: time.sleep(2)):
         result['assessment'] = 'تحويل هاتف معتاد إلى ?m=1 مع canonical صحيح؛ لا يلزم تغييره لمجرد تنبيه Search Console'
     elif second.get('status') == 200:
         result['assessment'] = 'راجع canonical في نسخة الهاتف قبل اتخاذ قرار'
+    elif second.get('status') in (301, 302, 303, 307, 308):
+        destination = urljoin(urljoin(original, first['location']), second.get('location', ''))
+        current = urljoin(original, first['location'])
+        if destination in (original, current):
+            result['assessment'] = 'اشتباه بحلقة إعادة توجيه؛ راجع وجهة التحويل الثاني'
+        else:
+            result['assessment'] = 'تحويل ثانٍ إلى عنوان آخر؛ الوجهة مسجلة وتحتاج مراجعة، دون الجزم بوجود عطل'
     else:
         result['assessment'] = 'يحتاج مراجعة: نسخة الهاتف لا تعيد HTTP 200'
     return result
@@ -139,13 +148,13 @@ def main():
         '## فحص تحوّل Blogger إلى نسخة الهاتف (فحص عام محدود)', '',
         'هذا الفحص لا يمثل Googlebot، ولا يمكنه معرفة أسباب حالات Search Console العشر دون روابطها.',
         'HTTP 403 و429 وأخطاء الشبكة نتائج **غير حاسمة**؛ لا تنشئ تحويلات جديدة بسببها.',
-        '', '| الرابط | الاستجابة الأولى | نسخة الهاتف | canonical | التقييم |',
-        '|---|---|---|---|---|',
+        '', '| الرابط | الاستجابة الأولى | نسخة الهاتف | وجهة التحويل الثاني | canonical | التقييم |',
+        '|---|---|---|---|---|---|',
     ]
     for item in results:
         summary.append('| ' + ' | '.join([
             item['path'], str(item['initial_http']), str(item['mobile_http']),
-            item['canonical'], item['assessment'].replace('|', '/')
+            item['mobile_redirect_location'], item['canonical'], item['assessment'].replace('|', '/')
         ]) + ' |')
     report = '\n'.join(summary) + '\n'
     if os.environ.get('GITHUB_STEP_SUMMARY'):
