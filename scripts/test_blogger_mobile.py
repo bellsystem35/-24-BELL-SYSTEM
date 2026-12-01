@@ -1,6 +1,6 @@
 """Offline checks of Blogger mobile redirect classification without crawling."""
 import unittest
-from scripts.check_blogger_mobile import BLOG, audit_one, mobile_target, normalize_path
+from scripts.check_blogger_mobile import BLOG, audit_one, mobile_target, normalize_path, is_google_sorry_redirect
 
 
 class BloggerMobileTests(unittest.TestCase):
@@ -43,6 +43,34 @@ class BloggerMobileTests(unittest.TestCase):
         item = audit_one(path, lambda url: {'status': 429}, lambda: None)
         self.assertIn('غير', item['assessment'])
         self.assertNotIn('يحتاج مراجعة', item['assessment'])
+
+    def test_google_sorry_redirect_is_not_blogger_error(self):
+        path = '/2026/11/blog-post_307.html'
+        calls = []
+        def fake(url):
+            calls.append(url)
+            return {'status': 302, 'location': 'https://www.google.com/sorry/index?continue=https%3A%2F%2Fexample.com'}
+        item = audit_one(path, fake, lambda: None)
+        self.assertTrue(item['rate_limited'])
+        self.assertIn('غير حاسم', item['assessment'])
+        self.assertNotIn('يحتاج مراجعة', item['assessment'])
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(is_google_sorry_redirect('https://www.google.com/sorry/index', BLOG + path))
+        self.assertFalse(is_google_sorry_redirect('https://www.google.com.evil.example/sorry', BLOG + path))
+
+    def test_second_redirect_to_google_sorry_is_inconclusive(self):
+        path = '/2026/11/blog-post_307.html'
+        calls = []
+        def fake(url):
+            calls.append(url)
+            if len(calls) == 1:
+                return {'status': 302, 'location': path + '?m=1'}
+            return {'status': 302, 'location': 'https://www.google.com/sorry/index?continue=1'}
+        item = audit_one(path, fake, lambda: None)
+        self.assertEqual(item['mobile_http'], 302)
+        self.assertTrue(item['rate_limited'])
+        self.assertIn('غير حاسم', item['assessment'])
+        self.assertEqual(len(calls), 2)
 
     def test_second_redirect_to_new_target_is_reported_without_following(self):
         path = '/2026/11/blog-post_307.html'
