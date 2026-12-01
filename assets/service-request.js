@@ -185,6 +185,8 @@
   function applyContext(context) {
     serviceSelect.value = context.service?.id || '';
     citySelect.value = context.city;
+    area.placeholder = context.city === 'sharjah' ? 'مثال: التعاون أو مويلح' :
+      context.city === 'dubai' ? 'مثال: القصيص أو مردف' : 'مثال: التعاون أو القصيص';
     const sharjahOnly = Boolean(context.service?.sharjahOnly);
     dubaiOption.disabled = sharjahOnly;
     dubaiOption.hidden = sharjahOnly;
