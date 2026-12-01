@@ -77,12 +77,12 @@
     </div>
     <div class="request-review-action">
       <button class="request-button" type="submit">مراجعة رسالة الطلب</button>
-      <p class="request-help">ستراجع التفاصيل قبل فتح واتساب.</p>
+      <p class="request-help">ستراجع التفاصيل قبل اختيار جهة التواصل المناسبة للإمارة.</p>
     </div>
     <div class="request-preview" hidden>
       <h3 id="request-preview-title" tabindex="-1">راجع رسالتك</h3>
       <p class="request-message"></p>
-      <p class="request-help">عند فتح واتساب تنتقل هذه التفاصيل إليه كمسودة؛ أرسلها بنفسك لإتمام الطلب.</p>
+      <p class="request-help request-preview-note">في الشارقة تُفتح الرسالة في واتساب كمسودة. في دبي تُعرض صفحة شركة النهرين؛ يمكنك نسخ تفاصيل الطلب من المعاينة.</p>
       <div class="request-preview-actions">
         <a class="request-button request-whatsapp" target="_blank" rel="noopener noreferrer">فتح الطلب في واتساب</a>
         <button class="request-edit" type="button">تعديل التفاصيل</button>
@@ -172,7 +172,7 @@
   }
 
   function invalidatePreview() {
-    if (!preview.hidden) setStatus('تغيّرت التفاصيل. راجع الرسالة مرة أخرى قبل فتح واتساب.');
+    if (!preview.hidden) setStatus('تغيّرت التفاصيل. راجع الطلب مرة أخرى قبل اختيار وسيلة التواصل.');
     preview.hidden = true;
     whatsapp.removeAttribute('href');
   }
@@ -356,9 +356,17 @@
     if (details.value.trim()) lines.push(`تفاصيل المشكلة: ${details.value.trim()}`);
     const draft = lines.join('\n');
     message.textContent = draft;
-    whatsapp.href = `https://wa.me/971559550350?text=${encodeURIComponent(draft)}`;
+    if (citySelect.value === 'dubai') {
+      // No verified Al Nahrayn WhatsApp recipient is configured. Never send Dubai requests to Sharjah's number.
+      whatsapp.href = 'https://bellsystem35.com/al-nahrayn/';
+      whatsapp.textContent = 'فتح صفحة شركة النهرين في دبي';
+      setStatus('تفاصيل طلب دبي جاهزة للمراجعة والنسخ. يفتح الزر صفحة شركة النهرين، ولا يرسل أي رسالة.');
+    } else {
+      whatsapp.href = `https://wa.me/971559550350?text=${encodeURIComponent(draft)}`;
+      whatsapp.textContent = 'فتح الطلب في واتساب الشارقة';
+      setStatus('الرسالة جاهزة للمراجعة. لم يُرسل الطلب إلى الشركة.');
+    }
     preview.hidden = false;
-    setStatus('الرسالة جاهزة للمراجعة. لم يُرسل الطلب إلى الشركة.');
     previewTitle.focus();
   });
   form.querySelector('.request-edit').addEventListener('click', () => {
