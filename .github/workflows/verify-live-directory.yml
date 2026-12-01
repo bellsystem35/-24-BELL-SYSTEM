@@ -1,4 +1,4 @@
-name: Verify published GitHub Pages contact routing
+name: Verify published GitHub Pages routing and sitemap
 on:
   workflow_dispatch:
   pull_request:
@@ -8,10 +8,12 @@ on:
       - 'scripts/test_verify_live_directory.py'
       - 'services/index.html'
       - 'assets/service-request.js'
+      - 'sitemap.xml'
   push:
     branches: [main]
     paths:
       - '.github/workflows/verify-live-directory.yml'
+      - 'sitemap.xml'
   schedule:
     - cron: '15 5 * * 2'
 permissions:
@@ -30,5 +32,5 @@ jobs:
           python-version: '3.12'
       - name: Offline verification tests
         run: python -m unittest scripts.test_verify_live_directory
-      - name: Verify actual published page and JavaScript
+      - name: Verify actual published directory and sitemap
         run: python scripts/verify_live_directory.py
