@@ -22,13 +22,16 @@ BLOG = "https://bellsystem-sharjah.blogspot.com"
 SITEMAPS = [BLOG + "/sitemap.xml", BLOG + "/sitemap-pages.xml"]
 KNOWN = [
     BLOG + "/",
+    # Prioritize contact details potentially stale in archived search snippets.
+    # Fetch current HTML on the existing weekly schedule; snippets are not proof.
+    BLOG + "/2026/06/blog-post_51.html",
+    BLOG + "/2026/05/bell-system.html",
     BLOG + "/2026/11/blog-post_440.html",
     BLOG + "/2026/11/blog-post_889.html",
     BLOG + "/2026/11/blog-post_273.html",
     BLOG + "/2026/11/blog-post_307.html",
     BLOG + "/2026/05/bell-system_01369603612.html",
     BLOG + "/2026/05/bell-system_0692234832.html",
-    BLOG + "/2026/06/blog-post_51.html",
 ]
 UA = "BELL-SYSTEM-Public-SEO-Audit/1.0"
 APPROVED_PHONE = "0559550350"
