@@ -102,21 +102,31 @@ def review(url):
 def main():
     found = discover()
     results = []
-    for index, (label, url) in enumerate(TARGETS):
+    include_blogger = os.environ.get("INCLUDE_BLOGGER", "").strip().lower() in ("1", "true", "yes")
+    attempted = 0
+    for label, url in TARGETS:
         if key(url) not in found:
             results.append((label, url, "غير موجود في روابط الأدلة", "لم يُختبر"))
             continue
-        status, detail = review(url)
-        results.append((label, url, status, detail))
-        if index < len(TARGETS) - 1:
+        if urlsplit(url).hostname == "bellsystem-sharjah.blogspot.com" and not include_blogger:
+            results.append((label, url, "مستثنى من الفحص التلقائي", "يُفحص يدويًا فقط"))
+            continue
+        if attempted:
             time.sleep(1.5)
+        status, detail = review(url)
+        attempted += 1
+        results.append((label, url, status, detail))
+        # Never probe more Blogger URLs after a rate limit.
+        if status == "مقيّد أو مؤقت" and detail == "HTTP 429" and urlsplit(url).hostname == "bellsystem-sharjah.blogspot.com":
+            include_blogger = False
 
     summary = [
         "## فحص الروابط الخارجية المهمة",
         "",
         "فحص محدود للروابط المستخدمة في صفحات GitHub Pages. "
         "لا يثبت فهرسة Google أو احتساب الباك لينكات، "
-        "ولا يعتبر 403 أو 429 أو انقطاع الشبكة رابطًا مكسورًا.",
+        "ولا يعتبر 403 أو 429 أو انقطاع الشبكة رابطًا مكسورًا. "
+        "روابط Blogger مستثناة من التشغيل الآلي وتحتاج اختيارًا يدويًا صريحًا.",
         "",
         "| الوجهة | الحالة | النتيجة |",
         "|---|---|---|",
