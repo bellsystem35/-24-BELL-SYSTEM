@@ -27,13 +27,15 @@ The [GitHub profile](https://github.com/bellsystem35/bellsystem35/blob/main/READ
 | --- | --- | --- |
 | Instagram | https://www.instagram.com/bellsystem.company/ | Linked to README; editing access not confirmed |
 | TikTok | https://www.tiktok.com/@bellsystem35 | Linked to README; editing access not confirmed |
-| LinkedIn | https://www.linkedin.com/company/bellsystem35/ | Linked to README; editing access not confirmed |
+| LinkedIn company | https://www.linkedin.com/company/144751921/ | ID extracted from the owner's provided LinkedIn company admin dashboard; verify the public page's displayed branding and manager access before any profile changes |
 | Pinterest | https://www.pinterest.com/bellsystem35/ | Linked to README; editing access not confirmed |
 | X | https://x.com/system_bel46484 | Linked to README; editing access not confirmed |
 | YouTube | https://www.youtube.com/channel/UC26ziaUMzpUfTORYLy50IdQ | Metricool Channel ID match; description needs phone fix |
 | Facebook | — | No verified official page supplied; **do not invent** |
 
-Publicly indexed [LinkedIn individual profile](https://ae.linkedin.com/in/ahmed-mohamed-554841346) connected by its own text to bellsystem35.com includes multiple posts featuring **052 891 3062**. This individual profile is not necessarily the company page above; verify identity and editing authority before posting or editing. Prefer correcting existing posts that are editable; otherwise make one accurate updated contact announcement (do not mass-duplicate posts).
+The owner supplied a LinkedIn company admin dashboard URL with company ID **144751921**, and a separate [personal profile URL](https://www.linkedin.com/in/ahmed-mohamed-554841346/). The **public** company URL is `https://www.linkedin.com/company/144751921/`; **do not publish the `/admin/dashboard/` URL in public profile fields or organization schema**. The company link was reconciled in [GitHub profile PR #7](https://github.com/bellsystem35/bellsystem35/pull/7), but the company page's public branding has not been independently verified by an authenticated owner session. The individual profile is not the company page. Earlier publicly indexed personal-profile posts contain **052 891 3062**; verify owner/editor access and current text before correction. Prefer editing old posts where permitted; otherwise publish one accurate update, not mass duplicates.
+
+**WordPress SEO configuration:** Organization `sameAs` / company social profile settings should use the **company** URL (once branding and ownership are verified). Author/individual profile fields should use the **personal** URL only when the WordPress author is that same individual. Do not put the admin/dashboard URL or treat the two URLs as interchangeable.
 
 ## 3. Channel-appropriate proposed content — NOT SCHEDULED
 
