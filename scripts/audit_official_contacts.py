@@ -67,6 +67,9 @@ PAGES = [
     ("فحص النمل الأبيض بالشارقة", "/فحص-النمل-الأبيض-في-الشارقة-علامات-الإ/"),
     ("الدليل الرسمي لمكافحة الحشرات بالشارقة", "/مكافحة-الحشرات-في-الشارقة-النمل-الأبي/"),
 ]
+# These pages describe the Dubai/Al Nahrayn business; its approved telephone
+# cannot be inferred from the Sharjah BELL SYSTEM phone without verification.
+DUBAI_PATHS = frozenset(path for label, path in PAGES if "دبي" in label)
 PHONE_PATTERN = re.compile(
     r"(?<!\d)(?:\+?971[\s().-]*|0[\s().-]*)5(?:[\s().-]*\d){8}(?!\d)"
 )
@@ -167,6 +170,25 @@ class Contacts(HTMLParser):
         }
 
 
+def assess_contacts(row, path):
+    """Review Dubai contacts without assuming Sharjah's number is universally correct."""
+    seen_052 = bool(row["old_text"] or row["old_contact_actions"] or row["old_schema"])
+    seen_055 = bool(row["new_text"] or row["new_contact_actions"] or row["new_schema"])
+    if path in DUBAI_PATHS:
+        if seen_052:
+            return ("رُصد رقم 052 في صفحة دبي؛ تحقق من الرقم المعتمد للجهة "
+                    "ومن مستلم الاتصال قبل أي تغيير؛ لا تستبدله تلقائيًا")
+        if seen_055:
+            return ("رُصد رقم 055 في صفحة دبي؛ تحقق من أنه رقم الجهة "
+                    "المعنية، ولا تعتمد صحته من بيانات الشارقة وحدها")
+        return "لم يُرصد 052 أو 055 في صفحة دبي؛ راجع رقم الجهة ووجهة الاتصال"
+    if seen_052:
+        return "رقم قديم في النص أو رابط اتصال أو JSON-LD الحالي؛ يحتاج تصحيحًا في WordPress"
+    if seen_055:
+        return "رُصد الرقم المعتمد دون رصد القديم في النص وروابط الاتصال وحقول JSON-LD"
+    return "لم يُرصد أي من الرقمين؛ تحقق من روابط الاتصال برمجيًا"
+
+
 def inspect(name, path, fetch=None):
     url = BASE + quote(path, safe="/%")
     row = {
@@ -207,12 +229,7 @@ def inspect(name, path, fetch=None):
     parser = Contacts()
     parser.feed(html)
     row.update(parser.counts())
-    if row["old_text"] or row["old_contact_actions"] or row["old_schema"]:
-        row["assessment"] = "رقم قديم في النص أو رابط اتصال أو JSON-LD الحالي؛ يحتاج تصحيحًا في WordPress"
-    elif row["new_text"] or row["new_contact_actions"] or row["new_schema"]:
-        row["assessment"] = "رُصد الرقم المعتمد دون رصد القديم في النص وروابط الاتصال وحقول JSON-LD"
-    else:
-        row["assessment"] = "لم يُرصد أي من الرقمين؛ تحقق من روابط الاتصال برمجيًا"
+    row["assessment"] = assess_contacts(row, path)
     return row
 
 
@@ -234,8 +251,9 @@ def main():
         f"فحص HTML عام للقراءة فقط بتاريخ {date}؛ لا يثبت فهرسة Google.",
         "نميز النص وروابط tel وWhatsApp وحقول telephone في JSON-LD. 403/429 وأخطاء الشبكة غير حاسمة.",
         "تكرار الرقم في القالب قد يزيد العدد ولا يمثل عدد العملاء.",
+        "صفحات دبي تُراجع حسب بيانات جهة النشاط؛ ظهور 052 فيها لا يثبت خطأه ولا يُستبدل تلقائيًا.",
         "",
-        "| الصفحة | HTTP | القديم: نص/اتصال/JSON-LD | المعتمد: نص/اتصال/JSON-LD | التقييم |",
+        "| الصفحة | HTTP | 052: نص/اتصال/JSON-LD | 055: نص/اتصال/JSON-LD | التقييم |",
         "|---|---|---|---|---|",
     ]
     for row in results:
