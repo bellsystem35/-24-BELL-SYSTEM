@@ -1,0 +1,25 @@
+name: Verify legacy Blogger URLs (one sample)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/blogger-legacy-verify.yml'
+permissions:
+  contents: read
+concurrency:
+  group: legacy-blogger-three-url-audit
+  cancel-in-progress: false
+jobs:
+  legacy-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test parser offline
+        run: python -m unittest scripts.test_blogger_legacy_pages
+      - name: Inspect three public Blogger URLs, stop on rate limit
+        run: python -m scripts.check_blogger_legacy_pages
