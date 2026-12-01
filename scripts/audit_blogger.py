@@ -33,7 +33,7 @@ KNOWN = [
 UA = "BELL-SYSTEM-Public-SEO-Audit/1.0"
 APPROVED_PHONE = "0559550350"
 LEGACY_PHONE = "0528913062"
-UAE_MOBILE = re.compile(r"(?<![0-9])(?:\\+?971[\\s.()-]*|0[\\s.()-]*)5(?:[\\s.()-]*[0-9]){8}(?![0-9])")
+UAE_MOBILE = re.compile(r"(?<![0-9])(?:\+?971[\s.()-]*|0[\s.()-]*)5(?:[\s.()-]*[0-9]){8}(?![0-9])")
 
 
 def mobile_numbers(value):
