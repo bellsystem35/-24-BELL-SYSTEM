@@ -17,6 +17,6 @@ jobs:
       - name: Validate audit script syntax without crawling external sites
         run: python -m py_compile scripts/check_site.py scripts/audit_blogger.py scripts/audit_external_links.py scripts/check_blogger_mobile.py scripts/audit_official_contacts.py scripts/triage_search_console.py
       - name: Test Blogger contextual-link parser without network access
-        run: python -m unittest scripts.test_blogger_parser scripts.test_blogger_mobile scripts.test_official_contacts scripts.test_search_console_triage
+        run: python -m unittest scripts.test_blogger_parser scripts.test_blogger_mobile scripts.test_official_contacts scripts.test_search_console_triage scripts.test_external_links
       - name: Check pages, internal links, anchors and SEO basics
         run: python scripts/check_site.py
