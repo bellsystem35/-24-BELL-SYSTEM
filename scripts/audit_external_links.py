@@ -23,6 +23,7 @@ TARGETS = [
     ("مقال اختيار خدمة الصرف", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_440.html"),
     ("مقال تنظيف البالوعات", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_889.html"),
     ("مقال تسليك المجاري", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_273.html"),
+    ("موقع BELL SYSTEM على 2GIS", "https://2gis.ae/sharjah/firm/70000001097609823"),
 ]
 
 
@@ -57,7 +58,7 @@ def discover():
 
 def request_status(url, method):
     headers = {
-        "User-Agent": "BELL-SYSTEM-Link-Audit/1.0 (GitHub Actions; 9 URLs)",
+        "User-Agent": "BELL-SYSTEM-Link-Audit/1.0 (GitHub Actions; selected external links)",
         "Accept": "text/html,application/xhtml+xml",
     }
     parts = urlsplit(url)
