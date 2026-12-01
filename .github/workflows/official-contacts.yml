@@ -23,5 +23,5 @@ jobs:
           python-version: '3.12'
       - name: Test number parser offline
         run: python -m unittest scripts.test_official_contacts
-      - name: Read nineteen selected public pages for contact consistency
+      - name: Read twenty-five selected public pages for contact consistency
         run: python scripts/audit_official_contacts.py
