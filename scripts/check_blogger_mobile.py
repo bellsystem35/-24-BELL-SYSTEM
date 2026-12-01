@@ -58,6 +58,18 @@ def mobile_target(url, source):
             and a.path == b.path and parse_qsl(a.query, keep_blank_values=True) == [('m', '1')])
 
 
+
+def is_google_sorry_redirect(location, source):
+    """Detect Google's request-throttling page without fetching that URL."""
+    if not location:
+        return False
+    target = urlsplit(urljoin(source, location))
+    host = (target.hostname or '').lower()
+    return (target.scheme in ('http', 'https')
+            and (host == 'google.com' or host.endswith('.google.com'))
+            and (target.path == '/sorry' or target.path.startswith('/sorry/')))
+
+
 def fetch_once(url):
     req = Request(url, headers={'User-Agent': MOBILE_UA, 'Accept': 'text/html'}, method='GET')
     opener = build_opener(NoRedirect())
@@ -86,9 +98,14 @@ def audit_one(path, fetch=fetch_once, pause=lambda: time.sleep(2)):
     result = {'path': path, 'initial_http': first.get('status'),
               'redirect_location': first.get('location', ''), 'mobile_http': '',
               'mobile_redirect_location': '',
-              'canonical': first.get('canonical', ''), 'assessment': 'غير حاسم'}
+              'canonical': first.get('canonical', ''), 'rate_limited': False,
+              'assessment': 'غير حاسم'}
     status = first.get('status')
-    if status in (403, 429) or status is None:
+    if status == 429 or is_google_sorry_redirect(first.get('location', ''), original):
+        result['rate_limited'] = True
+        result['assessment'] = 'غير حاسم: تقييد من Google (HTTP 429 أو google.com/sorry)؛ ليس خطأ تحويل مثبتًا في Blogger'
+        return result
+    if status == 403 or status is None:
         result['assessment'] = 'وصول مقيّد أو غير متاح للفحص؛ لا تستنتج عطل فهرسة'
         return result
     if status == 200:
@@ -107,7 +124,10 @@ def audit_one(path, fetch=fetch_once, pause=lambda: time.sleep(2)):
     result['mobile_http'] = second.get('status')
     result['mobile_redirect_location'] = second.get('location', '')
     result['canonical'] = second.get('canonical', '')
-    if second.get('status') in (403, 429) or second.get('status') is None:
+    if second.get('status') == 429 or is_google_sorry_redirect(second.get('location', ''), urljoin(original, first['location'])):
+        result['rate_limited'] = True
+        result['assessment'] = 'غير حاسم: تقييد من Google (HTTP 429 أو google.com/sorry) أثناء تحميل نسخة الهاتف'
+    elif second.get('status') == 403 or second.get('status') is None:
         result['assessment'] = 'غير حاسم: تقييد أو تعذّر تحميل نسخة الهاتف'
     elif second.get('status') == 200 and second.get('canonical') == original:
         result['assessment'] = 'تحويل هاتف معتاد إلى ?m=1 مع canonical صحيح؛ لا يلزم تغييره لمجرد تنبيه Search Console'
@@ -141,13 +161,13 @@ def main():
         row = audit_one(path)
         results.append(row)
         print(json.dumps(row, ensure_ascii=False))
-        if row['initial_http'] == 429 or row['mobile_http'] == 429:
-            print('Stopped remaining probes after a Blogger HTTP 429 limit.')
+        if row['rate_limited']:
+            print('Stopped remaining probes after Google request throttling (HTTP 429 or google.com/sorry).')
             break
     summary = [
         '## فحص تحوّل Blogger إلى نسخة الهاتف (فحص عام محدود)', '',
         'هذا الفحص لا يمثل Googlebot، ولا يمكنه معرفة أسباب حالات Search Console العشر دون روابطها.',
-        'HTTP 403 و429 وأخطاء الشبكة نتائج **غير حاسمة**؛ لا تنشئ تحويلات جديدة بسببها.',
+        'HTTP 403 و429 والتحويل إلى google.com/sorry وأخطاء الشبكة نتائج **غير حاسمة**؛ لا تنشئ تحويلات جديدة بسببها.',
         '', '| الرابط | الاستجابة الأولى | نسخة الهاتف | وجهة التحويل الثاني | canonical | التقييم |',
         '|---|---|---|---|---|---|',
     ]
