@@ -1,6 +1,16 @@
 name: Blogger mobile redirect sample
 on:
   workflow_dispatch:
+    inputs:
+      paths:
+        description: 'Optional comma-separated Blogger article paths (max 3)'
+        required: false
+        type: string
+  # Run one small public sample after this workflow file is updated on main.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/blogger-mobile.yml'
 permissions:
   contents: read
 concurrency:
@@ -17,5 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Validate mobile redirect classifier offline
         run: python -m unittest scripts.test_blogger_mobile
-      - name: Inspect only two sample Blogger article paths
+      - name: Inspect at most three Blogger article paths
+        env:
+          BLOG_PATHS: ${{ github.event.inputs.paths || '' }}
         run: python scripts/check_blogger_mobile.py
