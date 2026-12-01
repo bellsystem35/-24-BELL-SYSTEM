@@ -76,11 +76,14 @@ def request_status(url, method):
 
 def review(url):
     status, detail = request_status(url, "HEAD")
-    # Some sites reject HEAD or give a special response; try GET once.
-    if status in (403, 404, 405):
+    # A successful HEAD status does not always represent a readable HTML page.
+    # In particular, a 204 response contains no representation to inspect.
+    if status in (204, 403, 404, 405):
         status, detail = request_status(url, "GET")
     if status is None:
         return "غير محسوم", "تعذر الاتصال"
+    if status == 204:
+        return "يحتاج فحصًا يدويًا", "HTTP 204: لا يوجد محتوى HTML في الاستجابة"
     if 200 <= status < 400:
         return "متاح", f"HTTP {status}"
     if status in (404, 410):
