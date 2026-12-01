@@ -6,7 +6,7 @@ from scripts.audit_official_contacts import Contacts, PAGES, contact_destination
 class ContactAuditTests(unittest.TestCase):
     def test_selected_pages_include_termite_landing_and_inspection(self):
         paths = [path for _, path in PAGES]
-        self.assertEqual(len(paths), 19)
+        self.assertEqual(len(paths), 25)
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn("/مكافحة-النمل-الأبيض-في-الشارقة/", paths)
         self.assertIn("/فحص-النمل-الأبيض-في-الشارقة-علامات-الإ/", paths)
@@ -16,7 +16,14 @@ class ContactAuditTests(unittest.TestCase):
         self.assertIn("/مكافحة-النمل-الأبيض-في-الرحمانية-الشا/", paths)
         self.assertIn("/مكافحة-النمل-الأبيض-في-النوف-الشارقة-ف/", paths)
         self.assertIn("/product/مكافحة-النمل-الأبيض-في-الشارقة-bell-system/", paths)
-        for path in ("/صيانة-مجاري-الصرف-الصحي/",
+        for path in (
+                     "/ابدأ-من-المشكلة-bell-system-لخدمات-الصرف-الصحي-و/",
+                     "/تسليك-مجاري-الخان-الشارقة/",
+                     "/مكافحة-الصراصير-للمكاتب-والمحلات-في-ا/",
+                     "/خريطة-صفحات-مكافحة-الصراصير-في-الشارق/",
+                     "/خدماتنا-bell-system-مكافحة-الآفات-والصرف-الص/",
+                     "/مكافحة-صراصير-المطابخ-في-الشارقة-رش-صر/",
+                     "/صيانة-مجاري-الصرف-الصحي/",
                      "/product/باقة-تسليك-المجاري-في-الشارقة-bell-system/",
                      "/طوارئ-الصرف-الصحي-في-المجاز-الشارقة-24-س/",
                      "/product/صيانة-مجارى-الصرف-الصحي-في-الشارقة/"):
