@@ -138,6 +138,33 @@
     const url = new URL(link.href, window.location.href);
     return url.origin === window.location.origin && url.pathname === window.location.pathname;
   });
+  const directoryLinks = [];
+  if (fixedService) {
+    const scripts = [document.currentScript, ...document.querySelectorAll('script[src]')].filter(Boolean);
+    for (const script of scripts) {
+      if (!script.src) continue;
+      let scriptUrl;
+      try {
+        scriptUrl = new URL(script.src, window.location.href);
+      } catch {
+        continue;
+      }
+      if (scriptUrl.origin !== window.location.origin || !scriptUrl.pathname.endsWith('/assets/service-request.js')) continue;
+      const directoryUrl = new URL('../services/', scriptUrl);
+      document.querySelectorAll('a[data-request-directory]').forEach(link => {
+        let destination;
+        try {
+          destination = new URL(link.href, window.location.href);
+        } catch {
+          return;
+        }
+        if (destination.origin === directoryUrl.origin && destination.pathname === directoryUrl.pathname) {
+          directoryLinks.push({ link, originalUrl: destination.href });
+        }
+      });
+      break;
+    }
+  }
 
   function setStatus(text, isValidationStatus = false) {
     if (status.textContent !== text) status.textContent = text;
@@ -242,6 +269,19 @@
     });
   }
 
+  function updateDirectoryLinks() {
+    if (!fixedService) return;
+    const context = normalizeContext(fixedService.id, citySelect.value);
+    directoryLinks.forEach(({ link, originalUrl }) => {
+      // Start from the destination, never from source queries or personal form fields.
+      const url = new URL(originalUrl);
+      url.search = '';
+      if (context.city) url.searchParams.set('city', context.city);
+      url.searchParams.set('service', context.service.id);
+      link.setAttribute('href', url.pathname + url.search + url.hash);
+    });
+  }
+
   function applyContext(context) {
     serviceSelect.value = context.service?.id || '';
     citySelect.value = context.city;
@@ -254,6 +294,7 @@
     detailsHelp.textContent = context.service ? context.service.hint : 'أضف التفاصيل التي تساعد الفريق على فهم الطلب.';
     invalidatePreview();
     updateRequestLinks();
+    updateDirectoryLinks();
     validateFields([serviceSelect, citySelect]);
     if (context.city) {
       document.dispatchEvent(new CustomEvent('service-city-select', { detail: { city: context.city } }));
