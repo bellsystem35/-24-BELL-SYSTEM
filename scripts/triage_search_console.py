@@ -113,7 +113,78 @@ def safe_cell(value):
     return str(value).replace("|", "/").replace("\r", " ").replace("\n", " ")
 
 
-def render_report(urls, reason, limit=20):
+def url_identity(url):
+    """Compare full URLs safely without exposing query strings in reports.
+
+    Query parameters remain part of the comparison: ?m=1 is distinct from
+    the original Blogger post URL, even when the path is the same.
+    """
+    parts = urlsplit(url)
+    return (parts.scheme.lower(), (parts.hostname or "").lower(),
+            unquote(parts.path or "/"),
+            tuple(sorted(parse_qsl(parts.query, keep_blank_values=True))))
+
+
+def render_baseline_comparison(urls, baseline_urls, limit=20):
+    """Compare an exported redirect-error example set with a private baseline.
+
+    No HTTP or Google requests are made; a Search Console example export may
+    be partial and does not provide live indexing status.
+    """
+    current = {url_identity(url): url for url in urls}
+    baseline = {url_identity(url): url for url in baseline_urls}
+    common = set(current) & set(baseline)
+    extra = sorted(set(current) - set(baseline),
+                   key=lambda key: classify_url(current[key])["display"])
+    missing = sorted(set(baseline) - set(current),
+                     key=lambda key: classify_url(baseline[key])["display"])
+    lines = [
+        "## مقارنة أخطاء التحويل مع القائمة المرجعية المحلية",
+        "",
+        f"**عناوين في القائمة المرجعية:** {len(baseline)}",
+        f"**عناوين مطابقة في تصدير Google:** {len(common)}",
+        f"**عناوين إضافية غير موجودة في المرجع:** {len(extra)}",
+        f"**عناوين مرجعية غير موجودة في التصدير:** {len(missing)}",
+        "",
+        "تتم المقارنة بعنوان URL الكامل، لذلك تعتبر ?m=1 مختلفة عن المقال الأصلي.",
+        "هذه مقارنة بين قائمتين، وليست اختبارًا حيًا أو تأكيدًا لإصلاح أو سبب التحويل.",
+        "تصدير Search Console قد يحتوي أمثلة غير مكتملة؛ غياب عنوان لا يثبت إصلاحه.",
+        "لا تعرض هذه المقارنة معاملات الاستعلام الحساسة أو ترسل الملفات إلى GitHub.",
+        "",
+        "### العناوين الإضافية",
+        "",
+        "| المسار المعروض بأمان | النوع | الخطوة التالية |",
+        "|---|---|---|",
+    ]
+    for key in extra[:limit]:
+        record = classify_url(current[key])
+        lines.append("| " + " | ".join((
+            safe_cell(record["display"]), safe_cell(record["category"]),
+            "افحص العنوان في Search Console للتأكد من سبب الاستبعاد",
+        )) + " |")
+    if not extra:
+        lines.append("| لا يوجد عنوان إضافي في التصدير | — | راجع اكتمال أمثلة التقرير |")
+    if len(extra) > limit:
+        lines.append(f"\nعرض أول {limit} عنوان إضافي من {len(extra)}.")
+    lines += ["", "### عناوين من المرجع لا تظهر في هذا التصدير", "",
+              "| المسار المعروض بأمان | ملاحظة |",
+              "|---|---|"]
+    for key in missing[:limit]:
+        record = classify_url(baseline[key])
+        lines.append(f'| {safe_cell(record["display"])} | الغياب لا يثبت إصلاحًا |')
+    if not missing:
+        lines.append("| لا يوجد | جميع عناوين المرجع موجودة في التصدير |")
+    if len(missing) > limit:
+        lines.append(f"\nعرض أول {limit} عنوان مرجعي غائب من {len(missing)}.")
+    if len(baseline) == 9 and len(common) == 9 and len(extra) == 1 and not missing:
+        lines += ["",
+                  "**مرشح محتمل للعنوان العاشر:** هناك عنوان إضافي واحد إلى جانب "
+                  "العناوين المرجعية التسعة. طابقه مع أمثلة Google قبل تأكيده."]
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_report(urls, reason, limit=20, baseline_urls=None):
     records = [classify_url(url) for url in urls]
     counts = Counter(r["category"] for r in records)
     groups = defaultdict(list)
@@ -152,6 +223,8 @@ def render_report(urls, reason, limit=20):
         lines.append(f"\nعرض أول {limit} عنوانًا من {len(records)}. استخدم --limit لعرض المزيد.")
     if not records:
         lines.append("\nلا توجد روابط صالحة ضمن العمود المختار.")
+    if baseline_urls is not None and reason == "redirect-error":
+        lines.extend(["", render_baseline_comparison(urls, baseline_urls, limit)])
     lines += ["", "## ما لا يمكن إثباته من CSV وحده", "",
               "- لا يمكن الجزم بأسباب أخطاء التحويل دون تتبع HTTP لكل رابط.",
               "- لا تعتبر نسخة الهاتف والمقال الأصلي محتويين مستقلين.",
@@ -167,6 +240,8 @@ def main():
     parser.add_argument("csv_file", type=Path, help="Local Search Console CSV export")
     parser.add_argument("--reason", required=True, choices=sorted(REASONS))
     parser.add_argument("--output", type=Path, help="Optional path for a local Markdown report")
+    parser.add_argument("--baseline", type=Path,
+                        help="Private local CSV/TXT of previously known redirect-error URLs")
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
     if not 1 <= args.limit <= 500:
@@ -175,7 +250,17 @@ def main():
         urls = load_urls(args.csv_file)
     except (OSError, UnicodeError, ValueError) as exc:
         parser.error(str(exc))
-    report = render_report(urls, args.reason, args.limit)
+    baseline_urls = None
+    if args.baseline:
+        if args.reason != "redirect-error":
+            parser.error("--baseline is supported only with --reason redirect-error")
+        try:
+            baseline_urls = load_urls(args.baseline)
+        except (OSError, UnicodeError, ValueError) as exc:
+            parser.error(f"Cannot read baseline: {exc}")
+        if not baseline_urls:
+            parser.error("The baseline has no valid URLs")
+    report = render_report(urls, args.reason, args.limit, baseline_urls=baseline_urls)
     if args.output:
         args.output.write_text(report, encoding="utf-8")
         print(f"Report written locally to {args.output}")
