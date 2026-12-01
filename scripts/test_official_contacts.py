@@ -1,6 +1,6 @@
 """Offline tests for live WordPress contact audit; no network calls."""
 import unittest
-from scripts.audit_official_contacts import Contacts, PAGES, contact_destination_numbers, numbers
+from scripts.audit_official_contacts import Contacts, PAGES, DUBAI_PATHS, assess_contacts, contact_destination_numbers, numbers
 
 
 class ContactAuditTests(unittest.TestCase):
@@ -45,6 +45,20 @@ class ContactAuditTests(unittest.TestCase):
                      "/طوارئ-الصرف-الصحي-في-المجاز-الشارقة-24-س/",
                      "/product/صيانة-مجارى-الصرف-الصحي-في-الشارقة/"):
             self.assertIn(path, paths)
+
+    def test_dubai_phone_requires_brand_verification_not_auto_replacement(self):
+        dubai = "/al-nahrayn/"
+        self.assertIn(dubai, DUBAI_PATHS)
+        self.assertEqual(len(DUBAI_PATHS), 9)
+        old = {"old_text": 1, "old_contact_actions": 0, "old_schema": 0,
+               "new_text": 0, "new_contact_actions": 0, "new_schema": 0}
+        self.assertIn("لا تستبدله تلقائيًا", assess_contacts(old, dubai))
+        self.assertIn("يحتاج تصحيحًا", assess_contacts(old, "/خدمة-صرف-صحي/"))
+        new = dict(old, old_text=0, new_text=1)
+        self.assertIn("تحقق", assess_contacts(new, dubai))
+        self.assertIn("الرقم المعتمد", assess_contacts(new, "/خدمة-صرف-صحي/"))
+        empty = dict(old, old_text=0)
+        self.assertIn("جهة", assess_contacts(empty, dubai))
 
     def test_emirati_number_formats(self):
         value = "052 891 3062 +971 52 891 3062 055-955-0350 971559550350"
