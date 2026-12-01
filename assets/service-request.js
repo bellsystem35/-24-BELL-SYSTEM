@@ -116,6 +116,14 @@
   }
 
   const selectedService = () => services.find(service => service.id === serviceSelect.value);
+  const isCity = city => Object.hasOwn(cities, city);
+  // Keep references before their hrefs are updated with the selected context.
+  const requestLinks = [...document.querySelectorAll(
+    'a[data-request-city], a[data-request-service], a[data-request-context], a[href="#request"]'
+  )].filter(link => {
+    const url = new URL(link.href, window.location.href);
+    return url.origin === window.location.origin && url.pathname === window.location.pathname;
+  });
 
   function invalidatePreview() {
     if (!preview.hidden) status.textContent = 'تغيّرت التفاصيل. راجع الرسالة مرة أخرى قبل فتح واتساب.';
@@ -123,37 +131,95 @@
     whatsapp.removeAttribute('href');
   }
 
-  function syncService() {
-    const service = selectedService();
-    const sharjahOnly = Boolean(service && service.sharjahOnly);
+  function normalizeContext(serviceId, city) {
+    const service = fixedService || services.find(item => item.id === serviceId);
+    return {
+      service,
+      city: service?.sharjahOnly ? 'sharjah' : isCity(city) ? city : '',
+    };
+  }
+
+  function cityFromHash(hash) {
+    if (hash === '#dubai') return 'dubai';
+    if (hash === '#sharjah' || (fixedService && ['#start', '#areas'].includes(hash))) return 'sharjah';
+    return '';
+  }
+
+  function contextFromUrl(url = new URL(window.location.href)) {
+    const queryCity = url.searchParams.get('city');
+    const city = cityFromHash(url.hash) ||
+      (isCity(queryCity) ? queryCity : fixedService ? 'sharjah' : '');
+    return normalizeContext(url.searchParams.get('service'), city);
+  }
+
+  function contextUrl(context, hash) {
+    const url = new URL(window.location.href);
+    // Only these two public identifiers are written. Never serialize form fields.
+    url.searchParams.delete('city');
+    url.searchParams.delete('service');
+    if (context.city) url.searchParams.set('city', context.city);
+    if (context.service) url.searchParams.set('service', context.service.id);
+    url.hash = hash;
+    return url;
+  }
+
+  function writeContext(context, method, hash) {
+    const url = contextUrl(context, hash);
+    if (url.href === window.location.href) return;
+    // Personal request details and drafts remain in the form, not in history.state.
+    window.history[method === 'push' ? 'pushState' : 'replaceState'](
+      null, '', url.pathname + url.search + url.hash
+    );
+  }
+
+  function updateRequestLinks() {
+    requestLinks.forEach(link => {
+      const serviceId = link.dataset.requestService || serviceSelect.value;
+      const city = link.dataset.requestCity || citySelect.value;
+      const context = normalizeContext(serviceId, city);
+      const url = contextUrl(context, '#request');
+      link.setAttribute('href', url.pathname + url.search + url.hash);
+    });
+  }
+
+  function applyContext(context) {
+    serviceSelect.value = context.service?.id || '';
+    citySelect.value = context.city;
+    const sharjahOnly = Boolean(context.service?.sharjahOnly);
     dubaiOption.disabled = sharjahOnly;
     dubaiOption.hidden = sharjahOnly;
-    if (sharjahOnly) citySelect.value = 'sharjah';
     cityNote.textContent = sharjahOnly ? 'هذه الخدمة متاحة في الشارقة فقط.' : '';
-    detailsHelp.textContent = service ? service.hint : 'أضف التفاصيل التي تساعد الفريق على فهم الطلب.';
+    detailsHelp.textContent = context.service ? context.service.hint : 'أضف التفاصيل التي تساعد الفريق على فهم الطلب.';
     invalidatePreview();
-  }
-
-  function selectCity(city, notify) {
-    if (!cities[city]) return;
-    if (selectedService()?.sharjahOnly) city = 'sharjah';
-    if (citySelect.value !== city) {
-      citySelect.value = city;
-      invalidatePreview();
+    updateRequestLinks();
+    if (context.city) {
+      document.dispatchEvent(new CustomEvent('service-city-select', { detail: { city: context.city } }));
     }
-    if (notify) document.dispatchEvent(new CustomEvent('service-city-select', { detail: { city } }));
   }
 
-  form.addEventListener('input', () => {
+  function restoreContextFromUrl() {
+    const url = new URL(window.location.href);
+    const context = contextFromUrl(url);
+    applyContext(context);
+    // Normalize explicit context, including an old city anchor that overrides a query.
+    // A first visit to an ordinary URL does not need an added query string.
+    if (url.searchParams.has('city') || url.searchParams.has('service') || cityFromHash(url.hash)) {
+      writeContext(context, 'replace', url.hash);
+    }
+  }
+
+  function onFieldsChanged(event) {
     area.setCustomValidity('');
     invalidatePreview();
-  });
-  serviceSelect.addEventListener('change', syncService);
-  citySelect.addEventListener('change', () => {
-    invalidatePreview();
-    selectCity(citySelect.value, true);
-  });
-  document.addEventListener('service-city-change', event => selectCity(event.detail?.city, false));
+    if (event.type === 'change' && [serviceSelect, citySelect].includes(event.target)) {
+      const context = normalizeContext(serviceSelect.value, citySelect.value);
+      applyContext(context);
+      // The request anchor prevents an older #dubai/#sharjah anchor overriding this choice.
+      writeContext(context, 'replace', '#request');
+    }
+  }
+  form.addEventListener('input', onFieldsChanged);
+  form.addEventListener('change', onFieldsChanged);
 
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -161,9 +227,11 @@
     area.setCustomValidity(area.value.trim().length < 2 ? 'اكتب اسم المنطقة أو الحي.' : '');
     if (!form.reportValidity()) return;
     const service = selectedService();
-    if (!service || !cities[citySelect.value]) return;
+    if (!service || !isCity(citySelect.value)) return;
     if (service.sharjahOnly && citySelect.value !== 'sharjah') {
-      syncService();
+      const context = normalizeContext(service.id, citySelect.value);
+      applyContext(context);
+      writeContext(context, 'replace', '#request');
       status.textContent = 'العزل متاح في الشارقة فقط. راجع الإمارة وأعد تجهيز الرسالة.';
       citySelect.focus();
       return;
@@ -186,23 +254,28 @@
     area.focus();
   });
 
-  // Navigation links remain ordinary anchors when JavaScript is unavailable.
-  document.querySelectorAll('a[data-request-city], a[data-request-service]').forEach(link => {
-    link.addEventListener('click', () => {
-      const service = services.find(item => item.id === link.dataset.requestService);
-      if (service && !fixedService) {
-        serviceSelect.value = service.id;
-        syncService();
-      }
-      if (link.dataset.requestCity) selectCity(link.dataset.requestCity, true);
+  requestLinks.forEach(link => {
+    link.addEventListener('click', event => {
+      // New-tab, modified and download clicks use the real URL without changing this page.
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey || link.hasAttribute('download') ||
+          (link.target && link.target !== '_self')) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) return;
+      event.preventDefault();
+      const context = contextFromUrl(url);
+      writeContext(context, 'push', '#request');
+      applyContext(context);
       const firstField = serviceSelect.value ? (citySelect.value ? area : citySelect) : serviceSelect;
       firstField.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
     });
   });
 
-  const initialCity = document.documentElement.dataset.serviceCity ||
-    (window.location.hash === '#dubai' ? 'dubai' : fixedService ? 'sharjah' : '');
-  selectCity(initialCity, false);
-  syncService();
+  window.addEventListener('popstate', restoreContextFromUrl);
+  window.addEventListener('hashchange', restoreContextFromUrl);
+  // A restored page must not offer an old reviewed message after browser form restoration.
+  window.addEventListener('pageshow', restoreContextFromUrl);
+  restoreContextFromUrl();
   section.querySelector('[data-request-form]').append(form);
 })();
