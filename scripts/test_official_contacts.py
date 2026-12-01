@@ -8,6 +8,13 @@ class ContactAuditTests(unittest.TestCase):
         paths = [path for _, path in PAGES]
         self.assertEqual(len(paths), 38)
         self.assertEqual(len(paths), len(set(paths)))
+        # These priority Sharjah URLs must be inspected before Dubai samples:
+        # one is linked from the public GitHub drain-cleaning guide and has
+        # a stale Google snippet containing the previous number.
+        self.assertEqual(paths[2:4], [
+            "/تنظيف-بالوعات-المجاري-في-مناطق-الشارقة/",
+            "/2026/04/12/تنظيف-البالوعات-في-مناطق-الشارقة/",
+        ])
         self.assertIn("/مكافحة-النمل-الأبيض-في-الشارقة/", paths)
         # Dubai pages are reviewed separately; do not presume a company-specific phone is wrong.
         self.assertIn("/al-nahrayn/", paths)
