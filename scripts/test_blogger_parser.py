@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.audit_blogger import (
-    BLOG, SITEMAPS, PostBodyLinks, ContactSignals,
+    BLOG, SITEMAPS, KNOWN, MAX_PAGES, PostBodyLinks, ContactSignals,
     mobile_numbers, request, is_google_sorry_url, main,
 )
 
@@ -36,6 +36,15 @@ class PostBodyLinkTests(unittest.TestCase):
         parser.feed('<a href="https://bellsystem35.com/">A</a>')
         self.assertFalse(parser.detected)
         self.assertEqual(parser.count, 0)
+
+
+class BloggerContactWatchlistTests(unittest.TestCase):
+    def test_prioritized_contact_urls_are_weekly_checked_without_expanding_budget(self):
+        june = BLOG + "/2026/06/blog-post_51.html"
+        may = BLOG + "/2026/05/bell-system.html"
+        self.assertEqual(KNOWN[1:3], [june, may])
+        self.assertEqual(len(KNOWN), len(set(KNOWN)))
+        self.assertLessEqual(len(KNOWN), MAX_PAGES)
 
 
 class PhoneAuditTests(unittest.TestCase):
