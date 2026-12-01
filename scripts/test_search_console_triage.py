@@ -2,7 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from scripts.triage_search_console import classify_url, load_urls, render_report
+from scripts.triage_search_console import classify_url, load_urls, render_report, render_baseline_comparison
 
 
 class SearchConsoleTriageTests(unittest.TestCase):
@@ -37,6 +37,41 @@ class SearchConsoleTriageTests(unittest.TestCase):
         report = render_report([url], "crawled-not-indexed")
         self.assertNotIn(sensitive, report)
         self.assertIn("?…", report)
+
+    def test_baseline_comparison_finds_single_extra_redirect_example(self):
+        base = "https://bellsystem-sharjah.blogspot.com/2026/11/"
+        previous = [base + "blog-post_" + str(i) + ".html" for i in range(1, 10)]
+        current = previous + [base + "new-guide-sharjah.html"]
+        report = render_baseline_comparison(current, previous)
+        self.assertIn("**عناوين مطابقة في تصدير Google:** 9", report)
+        self.assertIn("**عناوين إضافية غير موجودة في المرجع:** 1", report)
+        self.assertIn("/2026/11/new-guide-sharjah.html", report)
+        self.assertIn("مرشح محتمل للعنوان العاشر", report)
+
+    def test_mobile_variant_is_distinct_and_query_values_not_leaked(self):
+        base = "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_23.html"
+        report = render_baseline_comparison(
+            [base, base + "?m=1&secret=PRIVATE_VALUE"], [base])
+        self.assertIn("**عناوين مطابقة في تصدير Google:** 1", report)
+        self.assertIn("**عناوين إضافية غير موجودة في المرجع:** 1", report)
+        self.assertNotIn("PRIVATE_VALUE", report)
+        self.assertIn("?m=1", report)
+
+    def test_missing_baseline_url_does_not_mean_fixed(self):
+        base = "https://bellsystem-sharjah.blogspot.com/2026/11/"
+        report = render_baseline_comparison(
+            [base + "blog-post_1.html"],
+            [base + "blog-post_1.html", base + "blog-post_2.html"])
+        self.assertIn("**عناوين مرجعية غير موجودة في التصدير:** 1", report)
+        self.assertIn("الغياب لا يثبت إصلاحًا", report)
+
+    def test_comparison_appears_only_when_requested_for_redirects(self):
+        base = "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_23.html"
+        report = render_report([base], "redirect-error", baseline_urls=[base])
+        self.assertIn("مقارنة أخطاء التحويل مع القائمة المرجعية", report)
+        non_redirect = render_report([base], "crawled-not-indexed",
+                                     baseline_urls=[base])
+        self.assertNotIn("مقارنة أخطاء التحويل مع القائمة المرجعية", non_redirect)
 
     def test_plain_one_column_urls(self):
         with tempfile.TemporaryDirectory() as folder:
