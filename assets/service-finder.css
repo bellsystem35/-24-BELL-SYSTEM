@@ -1,0 +1,116 @@
+[data-service-finder][hidden],
+[data-finder-link][hidden],
+[data-finder-group][hidden],
+[data-finder-card][hidden],
+[data-finder-city][hidden],
+#finder-empty[hidden] {
+  display: none;
+}
+
+.finder-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.finder-field {
+  min-width: 0;
+}
+
+.finder-field label {
+  display: block;
+  margin-bottom: .4rem;
+  color: #17324a;
+  font-weight: 700;
+}
+
+.finder-field input,
+.finder-field select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: .65rem .85rem;
+  border: 1px solid #94a3b8;
+  border-radius: .7rem;
+  background-color: #fff;
+  color: #102033;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.finder-field select {
+  appearance: none;
+  padding-inline-end: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2317324a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 16px;
+  background-position: left .85rem center;
+}
+
+.finder-field input::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+.finder-field input:focus-visible,
+.finder-field select:focus-visible,
+.finder-reset:focus-visible {
+  outline: 3px solid #07506a;
+  outline-offset: 3px;
+}
+
+.finder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.finder-status {
+  margin: 0;
+  color: #075852;
+  font-weight: 700;
+}
+
+.finder-reset {
+  min-height: 48px;
+  padding: .6rem 1rem;
+  border: 1px solid #a5c9c5;
+  border-radius: .7rem;
+  background: #f1faf9;
+  color: #075852;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.finder-reset:hover {
+  background: #e0f2ef;
+}
+
+.finder-empty {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid #c8dddc;
+  border-radius: .8rem;
+  background: #f5faf9;
+  color: #174c49;
+}
+
+.finder-empty h3 {
+  margin: 0 0 .3rem;
+  font-size: 1.1rem;
+}
+
+.finder-empty p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .finder-fields { grid-template-columns: 1fr; }
+  .finder-actions { align-items: stretch; }
+  .finder-status, .finder-reset { width: 100%; }
+}

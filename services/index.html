@@ -9,100 +9,131 @@
 </style><link rel="stylesheet" href="../assets/service-maps.css">
 <link rel="stylesheet" href="../assets/service-guides.css?v=request-links-2">
 <link rel="stylesheet" href="../assets/service-request.css">
+<link rel="stylesheet" href="../assets/service-finder.css">
 <script src="../assets/service-request.js?v=insulation-guides-1" defer></script>
+<script src="../assets/service-finder.js" defer></script>
 </head><body>
 <header class="hero"><div class="wrap"><div class="badge">BELL SYSTEM · شركة النهرين</div><h1>دليل خدمات الشارقة ودبي</h1><p>اختر إمارتك في بطاقة الخدمة. يقدم فرع BELL SYSTEM أدلة الشارقة، وتقدم شركة النهرين أدلة دبي.</p><div class="actions"><a class="btn white" href="https://bellsystem35.com/">الموقع الرسمي</a><a class="btn gold" href="tel:+971559550350">اتصال <bdi dir="ltr">055 955 0350</bdi></a><a class="btn green" href="https://wa.me/971559550350?text=السلام%20عليكم%20أحتاج%20خدمة%20من%20BELL%20SYSTEM%20في%20الشارقة%0Aالمنطقة:%0Aنوع%20العقار:%0Aوصف%20المشكلة:">واتساب الشارقة</a><a class="btn green" href="https://wa.me/971559550350?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D8%AE%D8%AF%D9%85%D8%A9%20%D9%81%D9%8A%20%D8%AF%D8%A8%D9%8A.%0A%D8%A7%D9%84%D8%AE%D8%AF%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B7%D9%84%D9%88%D8%A8%D8%A9%3A%0A%D8%A7%D9%84%D9%85%D9%86%D8%B7%D9%82%D8%A9%3A%0A%D9%86%D9%88%D8%B9%20%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%3A">واتساب دبي</a></div></div></header>
-<nav class="nav"><div><a href="#drainage">الصرف الصحي</a><a href="#pest">مكافحة الآفات</a><a href="#insulation">عزل الشارقة</a><a href="#route">اختيار الخدمة</a><a href="#areas">المناطق</a><a href="#request">تجهيز الطلب</a><a href="#location">الخريطة</a><a href="#contact">التواصل</a></div></nav>
+<nav class="nav"><div><a href="#service-finder" data-finder-link hidden>البحث عن خدمة</a><a href="#drainage">الصرف الصحي</a><a href="#pest">مكافحة الآفات</a><a href="#insulation">عزل الشارقة</a><a href="#route">اختيار الخدمة</a><a href="#areas">المناطق</a><a href="#request">تجهيز الطلب</a><a href="#location">الخريطة</a><a href="#contact">التواصل</a></div></nav>
 <main>
-<section class="section" id="drainage"><h2>خدمات الصرف الصحي</h2><p class="lead">اختر الدليل حسب العلامة: انسداد، بالوعة، طفح، امتلاء أو رائحة.</p><div class="grid">
-<article class="card directory-card">
+<section class="section" id="service-finder" aria-labelledby="finder-title" data-service-finder hidden>
+  <h2 id="finder-title">ابحث عن خدمة</h2>
+  <p class="lead" id="finder-help">اكتب الخدمة أو المشكلة، واختر الإمارة والفئة. العزل متاح في الشارقة فقط.</p>
+  <form id="finder-form" role="search" aria-label="البحث في أدلة الخدمات">
+    <div class="finder-fields">
+      <div class="finder-field">
+        <label for="finder-query">اسم الخدمة أو المشكلة</label>
+        <input id="finder-query" aria-controls="drainage pest insulation" type="search" maxlength="80" autocomplete="off" placeholder="مثال: انسداد، رمة، فوم" aria-describedby="finder-help">
+      </div>
+      <div class="finder-field">
+        <label for="finder-city">الإمارة</label>
+        <select id="finder-city" aria-controls="drainage pest insulation"><option value="">الشارقة ودبي</option><option value="sharjah">الشارقة</option><option value="dubai">دبي</option></select>
+      </div>
+      <div class="finder-field">
+        <label for="finder-category">نوع الخدمة</label>
+        <select id="finder-category" aria-controls="drainage pest insulation"><option value="">جميع الخدمات</option><option value="drainage">الصرف الصحي</option><option value="pest">مكافحة الآفات</option><option value="insulation">العزل</option></select>
+      </div>
+    </div>
+    <div class="finder-actions">
+      <p class="finder-status" id="finder-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <button class="finder-reset" id="finder-reset" type="button">مسح عوامل البحث</button>
+    </div>
+  </form>
+  <div class="finder-empty" id="finder-empty" hidden>
+    <h3>لا توجد خدمات مطابقة</h3>
+    <p id="finder-empty-message"></p>
+  </div>
+</section>
+
+<section class="section" id="drainage" data-finder-group="drainage"><h2>خدمات الصرف الصحي</h2><p class="lead">اختر الدليل حسب العلامة: انسداد، بالوعة، طفح، امتلاء أو رائحة.</p><div class="grid">
+<article class="card directory-card" data-finder-card data-service-id="drain-unblocking" data-cities="sharjah dubai" data-search-terms="تسليك انسداد مسدود بطء التصريف رجوع الماء مجاري صرف">
   <div class="icon" aria-hidden="true">🚿</div><h3>تسليك المجاري</h3>
   <p>فتح انسداد الحمامات والمطابخ والبالوعات وبطء التصريف.</p>
   <div class="city-links">
-    <a href="../drain-unblocking-sharjah/#sharjah" aria-label="تسليك المجاري في الشارقة">الشارقة</a>
-    <a href="../drain-unblocking-sharjah/#dubai" aria-label="تسليك المجاري في دبي">دبي</a>
+    <a href="../drain-unblocking-sharjah/#sharjah" data-finder-city="sharjah" aria-label="تسليك المجاري في الشارقة">الشارقة</a>
+    <a href="../drain-unblocking-sharjah/#dubai" data-finder-city="dubai" aria-label="تسليك المجاري في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="drain-cleaning" data-cities="sharjah dubai" data-search-terms="تنظيف بالوعة بالوعات مصرف مصارف شعر صابون دهون رواسب">
   <div class="icon" aria-hidden="true">🧽</div><h3>تنظيف البالوعات</h3>
   <p>إزالة الشعر والدهون والرواسب من المصارف القريبة.</p>
   <div class="city-links">
-    <a href="../drain-cleaning-sharjah/#sharjah" aria-label="تنظيف البالوعات في الشارقة">الشارقة</a>
-    <a href="../drain-cleaning-sharjah/#dubai" aria-label="تنظيف البالوعات في دبي">دبي</a>
+    <a href="../drain-cleaning-sharjah/#sharjah" data-finder-city="sharjah" aria-label="تنظيف البالوعات في الشارقة">الشارقة</a>
+    <a href="../drain-cleaning-sharjah/#dubai" data-finder-city="dubai" aria-label="تنظيف البالوعات في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="sewer-suction" data-cities="sharjah dubai" data-search-terms="شفط وايت بيارة بيارات امتلاء تفريغ خزان صرف طفح">
   <div class="icon" aria-hidden="true">🚚</div><h3>شفط المجاري والبيارات</h3>
   <p>وايت شفط للطفح والامتلاء وخزانات تجميع الصرف.</p>
   <div class="city-links">
-    <a href="../sewer-suction-sharjah/#sharjah" aria-label="شفط المجاري والبيارات في الشارقة">الشارقة</a>
-    <a href="../sewer-suction-sharjah/#dubai" aria-label="شفط المجاري والبيارات في دبي">دبي</a>
+    <a href="../sewer-suction-sharjah/#sharjah" data-finder-city="sharjah" aria-label="شفط المجاري والبيارات في الشارقة">الشارقة</a>
+    <a href="../sewer-suction-sharjah/#dubai" data-finder-city="dubai" aria-label="شفط المجاري والبيارات في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="sewer-odor-treatment" data-cities="sharjah dubai" data-search-terms="رائحة روائح ريحة رائحة الحمام رائحة المطبخ تهوية سيفون">
   <div class="icon" aria-hidden="true">🌫️</div><h3>معالجة روائح المجاري</h3>
   <p>تشخيص رائحة الحمام والمطبخ والبالوعة والتهوية.</p>
   <div class="city-links">
-    <a href="../sewer-odor-treatment-sharjah/#sharjah" aria-label="معالجة روائح المجاري في الشارقة">الشارقة</a>
-    <a href="../sewer-odor-treatment-sharjah/#dubai" aria-label="معالجة روائح المجاري في دبي">دبي</a>
+    <a href="../sewer-odor-treatment-sharjah/#sharjah" data-finder-city="sharjah" aria-label="معالجة روائح المجاري في الشارقة">الشارقة</a>
+    <a href="../sewer-odor-treatment-sharjah/#dubai" data-finder-city="dubai" aria-label="معالجة روائح المجاري في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="sewer-maintenance" data-cities="sharjah dubai" data-search-terms="صيانة انسداد متكرر تكرار وصلات غرف تفتيش ضعف التصريف">
   <div class="icon" aria-hidden="true">🛠️</div><h3>صيانة مجاري الصرف الصحي</h3>
   <p>الانسداد المتكرر والوصلات وغرف التفتيش وضعف التصريف.</p>
   <div class="city-links">
-    <a href="../sewer-maintenance-sharjah/#sharjah" aria-label="صيانة مجاري الصرف الصحي في الشارقة">الشارقة</a>
-    <a href="../sewer-maintenance-sharjah/#dubai" aria-label="صيانة مجاري الصرف الصحي في دبي">دبي</a>
+    <a href="../sewer-maintenance-sharjah/#sharjah" data-finder-city="sharjah" aria-label="صيانة مجاري الصرف الصحي في الشارقة">الشارقة</a>
+    <a href="../sewer-maintenance-sharjah/#dubai" data-finder-city="dubai" aria-label="صيانة مجاري الصرف الصحي في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="sewer-emergency" data-cities="sharjah dubai" data-search-terms="طوارئ عاجل طفح رجوع مياه توقف الصرف عدة نقاط">
   <div class="icon" aria-hidden="true">🚨</div><h3>طوارئ الصرف الصحي</h3>
   <p>الطفح ورجوع المياه والامتلاء وتوقف عدة نقاط.</p>
   <div class="city-links">
-    <a href="../sewer-emergency-sharjah/#sharjah" aria-label="طوارئ الصرف الصحي في الشارقة">الشارقة</a>
-    <a href="../sewer-emergency-sharjah/#dubai" aria-label="طوارئ الصرف الصحي في دبي">دبي</a>
+    <a href="../sewer-emergency-sharjah/#sharjah" data-finder-city="sharjah" aria-label="طوارئ الصرف الصحي في الشارقة">الشارقة</a>
+    <a href="../sewer-emergency-sharjah/#dubai" data-finder-city="dubai" aria-label="طوارئ الصرف الصحي في دبي">دبي</a>
   </div>
 </article>
 </div></section>
-<section class="section" id="pest"><h2>مكافحة الحشرات والآفات</h2><p class="lead">لكل آفة علامات ومسارات مختلفة؛ اختر الدليل المتخصص.</p><div class="grid">
-<article class="card directory-card">
+<section class="section" id="pest" data-finder-group="pest"><h2>مكافحة الحشرات والآفات</h2><p class="lead">لكل آفة علامات ومسارات مختلفة؛ اختر الدليل المتخصص.</p><div class="grid">
+<article class="card directory-card" data-finder-card data-service-id="cockroach-control" data-cities="sharjah dubai" data-search-terms="صراصير صرصور حشرات المطبخ مطبخ حمام مطاعم">
   <div class="icon" aria-hidden="true">🪳</div><h3>مكافحة الصراصير</h3>
   <p>المطابخ والحمامات والشقق والفلل والمطاعم.</p>
   <div class="city-links">
-    <a href="../cockroach-control-sharjah/#sharjah" aria-label="مكافحة الصراصير في الشارقة">الشارقة</a>
-    <a href="../cockroach-control-sharjah/#dubai" aria-label="مكافحة الصراصير في دبي">دبي</a>
+    <a href="../cockroach-control-sharjah/#sharjah" data-finder-city="sharjah" aria-label="مكافحة الصراصير في الشارقة">الشارقة</a>
+    <a href="../cockroach-control-sharjah/#dubai" data-finder-city="dubai" aria-label="مكافحة الصراصير في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="termite-control" data-cities="sharjah dubai" data-search-terms="نمل أبيض نمل ابيض رمة أرضة خشب أخشاب قبل البناء بعد البناء">
   <div class="icon" aria-hidden="true">🐜</div><h3>النمل الأبيض والرمة</h3>
   <p>الفحص والعلاج قبل وبعد البناء وحماية الأخشاب.</p>
   <div class="city-links">
-    <a href="../termite-control-sharjah/#sharjah" aria-label="النمل الأبيض والرمة في الشارقة">الشارقة</a>
-    <a href="../termite-control-sharjah/#dubai" aria-label="النمل الأبيض والرمة في دبي">دبي</a>
+    <a href="../termite-control-sharjah/#sharjah" data-finder-city="sharjah" aria-label="النمل الأبيض والرمة في الشارقة">الشارقة</a>
+    <a href="../termite-control-sharjah/#dubai" data-finder-city="dubai" aria-label="النمل الأبيض والرمة في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="rodent-control" data-cities="sharjah dubai" data-search-terms="فئران فأر قوارض جرذان قضم فضلات مصائد مخازن">
   <div class="icon" aria-hidden="true">🐀</div><h3>الفئران والقوارض</h3>
   <p>نقاط الدخول والمصائد والمحطات والمنازل والمخازن.</p>
   <div class="city-links">
-    <a href="../rodent-control-sharjah/#sharjah" aria-label="الفئران والقوارض في الشارقة">الشارقة</a>
-    <a href="../rodent-control-sharjah/#dubai" aria-label="الفئران والقوارض في دبي">دبي</a>
+    <a href="../rodent-control-sharjah/#sharjah" data-finder-city="sharjah" aria-label="الفئران والقوارض في الشارقة">الشارقة</a>
+    <a href="../rodent-control-sharjah/#dubai" data-finder-city="dubai" aria-label="الفئران والقوارض في دبي">دبي</a>
   </div>
 </article>
-<article class="card directory-card">
+<article class="card directory-card" data-finder-card data-service-id="pigeon-control" data-cities="sharjah dubai" data-search-terms="حمام طيور شبك أشواك بلكونة شرفة تعشيش مكيفات">
   <div class="icon" aria-hidden="true">🐦</div><h3>مكافحة الحمام والطيور</h3>
   <p>الشبك والأشواك وحماية البلكونات والمكيفات والأسطح.</p>
   <div class="city-links">
-    <a href="../#sharjah" aria-label="مكافحة الحمام والطيور في الشارقة">الشارقة</a>
-    <a href="../#dubai" aria-label="مكافحة الحمام والطيور في دبي">دبي</a>
+    <a href="../#sharjah" data-finder-city="sharjah" aria-label="مكافحة الحمام والطيور في الشارقة">الشارقة</a>
+    <a href="../#dubai" data-finder-city="dubai" aria-label="مكافحة الحمام والطيور في دبي">دبي</a>
   </div>
 </article>
 </div></section>
-<section class="section" id="insulation" aria-labelledby="insulation-title">
+<section class="section" id="insulation" data-finder-group="insulation" aria-labelledby="insulation-title">
   <h2 id="insulation-title">خدمات العزل في الشارقة</h2>
   <p class="lead">هل تظهر الرطوبة بعد المطر، أم ترتفع الحرارة تحت السقف؟ اختر نوع العزل لقراءة دليله أو طلب معاينة في الشارقة عبر واتساب.</p>
   <div class="grid">
-    <article class="card directory-card" id="insulation-waterproofing">
+    <article class="card directory-card" id="insulation-waterproofing" data-finder-card data-service-id="insulation-waterproofing" data-cities="sharjah" data-search-terms="عزل مائي مياه تسرب رطوبة بلل بقع تقشر دهان">
       <h3>العزل المائي</h3>
       <p>لآثار تسرّب المياه والرطوبة.</p>
       <div class="guide-actions">
@@ -111,7 +142,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-waterproofing#request" data-request-service="insulation-waterproofing" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-thermal">
+    <article class="card directory-card" id="insulation-thermal" data-finder-card data-service-id="insulation-thermal" data-cities="sharjah" data-search-terms="عزل حراري حرارة سقف سطح طابق أخير تكييف">
       <h3>العزل الحراري</h3>
       <p>لتقليل انتقال الحرارة من السقف أو السطح.</p>
       <div class="guide-actions">
@@ -120,7 +151,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-thermal#request" data-request-service="insulation-thermal" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-roofs">
+    <article class="card directory-card" id="insulation-roofs" data-finder-card data-service-id="insulation-roofs" data-cities="sharjah" data-search-terms="عزل سطح أسطح اسطح أمطار مطر تجمع الماء مصارف السطح">
       <h3>عزل الأسطح</h3>
       <p>للأسطح المعرضة للشمس أو تجمع مياه المطر.</p>
       <div class="guide-actions">
@@ -129,7 +160,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-roofs#request" data-request-service="insulation-roofs" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-tanks">
+    <article class="card directory-card" id="insulation-tanks" data-finder-card data-service-id="insulation-tanks" data-cities="sharjah" data-search-terms="عزل خزان خزانات خزان مياه جسم الخزان وصلات انخفاض المياه">
       <h3>عزل الخزانات</h3>
       <p>لفحص جسم الخزان ومواضع الرطوبة حوله.</p>
       <div class="guide-actions">
@@ -138,7 +169,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-tanks#request" data-request-service="insulation-tanks" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-bathrooms">
+    <article class="card directory-card" id="insulation-bathrooms" data-finder-card data-service-id="insulation-bathrooms" data-cities="sharjah" data-search-terms="عزل حمام حمامات دش بلاط تسرب الحمام سقف سفلي">
       <h3>عزل الحمامات</h3>
       <p>للتسرب حول المصارف وتحت البلاط.</p>
       <div class="guide-actions">
@@ -147,7 +178,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-bathrooms#request" data-request-service="insulation-bathrooms" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-warehouses">
+    <article class="card directory-card" id="insulation-warehouses" data-finder-card data-service-id="insulation-warehouses" data-cities="sharjah" data-search-terms="هنجر هناجر مستودع مستودعات سقف معدني صاج تكثف">
       <h3>عزل الهناجر والمستودعات</h3>
       <p>للأسقف المعدنية ومشكلات الحرارة والتكثف.</p>
       <div class="guide-actions">
@@ -156,7 +187,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-warehouses#request" data-request-service="insulation-warehouses" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-foam">
+    <article class="card directory-card" id="insulation-foam" data-finder-card data-service-id="insulation-foam" data-cities="sharjah" data-search-terms="فوم رش عزل بالرش سطح هنجر طبقة فوم حماية">
       <h3>العزل بالفوم</h3>
       <p>للتعرف إلى العزل بالرش وحماية طبقة الفوم.</p>
       <div class="guide-actions">
@@ -165,7 +196,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-foam#request" data-request-service="insulation-foam" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-polyurethane">
+    <article class="card directory-card" id="insulation-polyurethane" data-finder-card data-service-id="insulation-polyurethane" data-cities="sharjah" data-search-terms="بولي يوريثان بولي يورثان نظام رش فوم طبقات حماية">
       <h3>عزل البولي يوريثان</h3>
       <p>لاختيار نظام الرش المناسب لحالة السطح.</p>
       <div class="guide-actions">
@@ -174,7 +205,7 @@
         <a class="request-jump" href="?city=sharjah&amp;service=insulation-polyurethane#request" data-request-service="insulation-polyurethane" data-request-city="sharjah">جهّز تفاصيل المعاينة</a>
       </div>
     </article>
-    <article class="card directory-card" id="insulation-soundproofing">
+    <article class="card directory-card" id="insulation-soundproofing" data-finder-card data-service-id="insulation-soundproofing" data-cities="sharjah" data-search-terms="صوت صوتي ضوضاء ضجيج صدى خصوصية غرف حديث">
       <h3>العزل الصوتي</h3>
       <p>لتخفيف انتقال الضوضاء بين الغرف.</p>
       <div class="guide-actions">
