@@ -1,6 +1,17 @@
 name: Verify published GitHub Pages contact routing
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/verify-live-directory.yml'
+      - 'scripts/verify_live_directory.py'
+      - 'scripts/test_verify_live_directory.py'
+      - 'services/index.html'
+      - 'assets/service-request.js'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-live-directory.yml'
   schedule:
     - cron: '15 5 * * 2'
 permissions:
