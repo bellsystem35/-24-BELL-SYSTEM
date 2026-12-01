@@ -76,7 +76,21 @@
 
 ## العزل في الشارقة
 
-- [أنواع العزل وخيارات المعاينة](services/index.html#insulation)
+تستخدم أدلة العزل قالب [تنظيف البالوعات](drain-cleaning-sharjah/index.html) نفسه، مع محتوى خاص بكل خدمة ونموذج لتجهيز طلب المعاينة والخرائط. يثبت نموذج كل دليل نوع العزل والشارقة، وتظل روابط التواصل المباشرة متاحة عند تعطيل JavaScript. يتضمن كل دليل رابط صفحة الخدمة الرسمية للرجوع إلى تفاصيلها ومصدرها.
+
+| الخدمة | الدليل |
+| --- | --- |
+| العزل المائي | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-waterproofing-sharjah/) |
+| العزل الحراري | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-thermal-sharjah/) |
+| عزل الأسطح | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-roofs-sharjah/) |
+| عزل الخزانات | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-tanks-sharjah/) |
+| عزل الحمامات | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-bathrooms-sharjah/) |
+| عزل الهناجر والمستودعات | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-warehouses-sharjah/) |
+| العزل بالفوم | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-foam-sharjah/) |
+| عزل البولي يوريثان | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-polyurethane-sharjah/) |
+| العزل الصوتي | [فتح الدليل](https://bellsystem35.github.io/-24-BELL-SYSTEM/insulation-soundproofing-sharjah/) |
+
+- [أنواع العزل وخيارات المعاينة في مركز الخدمات](services/index.html#insulation)
 
 ## وظيفة المستودع
 
