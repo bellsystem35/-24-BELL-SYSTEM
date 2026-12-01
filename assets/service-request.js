@@ -272,7 +272,7 @@
       if (contextChanged) applyContext(context);
       const firstField = serviceSelect.value ? (citySelect.value ? area : citySelect) : serviceSelect;
       firstField.focus({ preventScroll: true });
-      section.scrollIntoView({ block: 'start' });
+      (firstField.closest('.request-field') || firstField).scrollIntoView({ block: 'center' });
     });
   });
 
