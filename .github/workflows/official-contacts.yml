@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/official-contacts.yml'
+      - 'scripts/audit_official_contacts.py'
+      - 'scripts/test_official_contacts.py'
 permissions:
   contents: read
 concurrency:
@@ -21,5 +23,5 @@ jobs:
           python-version: '3.12'
       - name: Test number parser offline
         run: python -m unittest scripts.test_official_contacts
-      - name: Read seven selected public pages for contact consistency
+      - name: Read ten selected public pages for contact consistency
         run: python scripts/audit_official_contacts.py
