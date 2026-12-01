@@ -1,0 +1,25 @@
+name: Official WordPress contact consistency
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/official-contacts.yml'
+permissions:
+  contents: read
+concurrency:
+  group: official-wordpress-contact-consistency
+  cancel-in-progress: false
+jobs:
+  public-contact-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test number parser offline
+        run: python -m unittest scripts.test_official_contacts
+      - name: Read seven selected public pages for contact consistency
+        run: python scripts/audit_official_contacts.py
