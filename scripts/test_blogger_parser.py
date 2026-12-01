@@ -1,6 +1,6 @@
 """Offline tests for identifying contextual Blogger-to-website links."""
 import unittest
-from scripts.audit_blogger import PostBodyLinks
+from scripts.audit_blogger import PostBodyLinks, ContactSignals, mobile_numbers
 
 
 class PostBodyLinkTests(unittest.TestCase):
@@ -27,6 +27,28 @@ class PostBodyLinkTests(unittest.TestCase):
         parser.feed('<a href="https://bellsystem35.com/">A</a>')
         self.assertFalse(parser.detected)
         self.assertEqual(parser.count, 0)
+
+
+class PhoneAuditTests(unittest.TestCase):
+    def test_normalizes_uae_phone_variants(self):
+        numbers = list(mobile_numbers(
+            "052 891 3062 +971 52 891 3062 055-955-0350 971559550350"))
+        self.assertEqual(numbers, [
+            "0528913062", "0528913062", "0559550350", "0559550350"
+        ])
+
+    def test_old_number_in_text_or_contact_link(self):
+        markup = """
+        <p>Old: 052 891 3062</p>
+        <a href="tel:+971528913062">Call</a>
+        <a href="https://wa.me/971559550350">WhatsApp</a>
+        <script>const old = "0528913062";</script>
+        """
+        parser = ContactSignals()
+        parser.feed(markup)
+        self.assertEqual(parser.legacy_text_mentions, 1)
+        self.assertEqual(parser.legacy_action_links, 1)
+        self.assertEqual(parser.approved_action_links, 1)
 
 
 if __name__ == "__main__":
