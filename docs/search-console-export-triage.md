@@ -12,7 +12,17 @@ python scripts/triage_search_console.py "redirect-errors.csv" --reason redirect-
 
 ### مقارنة الأخطاء التسعة المعروفة مع تصدير جديد
 
-للعثور على **عنوان إضافي محتمل** في تقرير «خطأ في إعادة التوجيه»، احفظ **محليًا فقط** ملف `known-nine.csv` يحتوي عمودًا واحدًا بعنوان `URL`، وضع فيه العناوين التسعة المعروفة من [مهمة المتابعة](https://github.com/bellsystem35/-24-BELL-SYSTEM/issues/15). صدّر أمثلة أخطاء التحويل الحالية من Search Console إلى `redirect-errors.csv`، ثم شغّل:
+**الطريقة الأسرع (تصدير CSV واحد فقط):** صدّر من Search Console أمثلة فئة «خطأ في إعادة التوجيه» إلى ملف محلي `redirect-errors.csv` ثم نفّذ:
+
+```bash
+python scripts/triage_search_console.py "redirect-errors.csv" --reason redirect-error --known-nine --output "local-redirect-review.md"
+```
+
+يجلب `--known-nine` قائمة الأخطاء التسعة الموثقة في [مهمة المتابعة رقم 15](https://github.com/bellsystem35/-24-BELL-SYSTEM/issues/15) من السكربت نفسه (لقطة 23 نوفمبر 2026)، دون الاتصال بالإنترنت أو الحاجة لإنشاء `known-nine.csv`. لا يجوز استخدام `--known-nine` و`--baseline` معًا.
+
+**بديل اختياري لقائمة خاصة مختلفة:**
+
+للمقارنة مع قائمة مرجعية أخرى، أنشئ **محليًا فقط** ملف `known-nine.csv` يحتوي عمودًا واحدًا بعنوان `URL`، وضع فيه عناوينك المرجعية، ثم شغّل:
 
 ```bash
 python scripts/triage_search_console.py "redirect-errors.csv" --reason redirect-error --baseline "known-nine.csv" --output "local-redirect-review.md"
