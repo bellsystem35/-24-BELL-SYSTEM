@@ -2,7 +2,10 @@
 import tempfile
 import unittest
 from pathlib import Path
-from scripts.triage_search_console import classify_url, load_urls, render_report, render_baseline_comparison
+from scripts.triage_search_console import (
+    classify_url, load_urls, render_report, render_baseline_comparison,
+    known_nine_redirect_urls, KNOWN_NINE_REDIRECT_PATHS,
+)
 
 
 class SearchConsoleTriageTests(unittest.TestCase):
@@ -72,6 +75,28 @@ class SearchConsoleTriageTests(unittest.TestCase):
         non_redirect = render_report([base], "crawled-not-indexed",
                                      baseline_urls=[base])
         self.assertNotIn("مقارنة أخطاء التحويل مع القائمة المرجعية", non_redirect)
+
+    def test_built_in_nine_baseline_matches_documented_issues(self):
+        urls = known_nine_redirect_urls()
+        self.assertEqual(len(urls), 9)
+        self.assertEqual(len(set(urls)), 9)
+        self.assertEqual(len(KNOWN_NINE_REDIRECT_PATHS), 9)
+        self.assertIn("/2026/11/blog-post_23.html", KNOWN_NINE_REDIRECT_PATHS)
+        self.assertIn("/2026/11/drainage-work-handover-sharjah-dubai.html",
+                      KNOWN_NINE_REDIRECT_PATHS)
+        report = render_baseline_comparison(
+            urls + ["https://bellsystem-sharjah.blogspot.com/2026/11/new-example.html"],
+            urls)
+        self.assertIn("**عناوين مطابقة في تصدير Google:** 9", report)
+        self.assertIn("**عناوين إضافية غير موجودة في المرجع:** 1", report)
+        self.assertIn("/2026/11/new-example.html", report)
+        self.assertIn("مرشح محتمل للعنوان العاشر", report)
+
+    def test_builtin_nine_absence_is_not_proof_of_fix(self):
+        urls = known_nine_redirect_urls()
+        report = render_baseline_comparison(urls[:8], urls)
+        self.assertIn("**عناوين مرجعية غير موجودة في التصدير:** 1", report)
+        self.assertIn("الغياب لا يثبت إصلاحًا", report)
 
     def test_plain_one_column_urls(self):
         with tempfile.TemporaryDirectory() as folder:
