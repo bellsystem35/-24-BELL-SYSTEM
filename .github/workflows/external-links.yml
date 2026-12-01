@@ -5,6 +5,7 @@ on:
     paths:
       - '**/*.html'
       - 'scripts/audit_external_links.py'
+      - 'scripts/test_external_links.py'
       - '.github/workflows/external-links.yml'
   schedule:
     - cron: '25 5 * * 1'
@@ -25,6 +26,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Test redirect classifications offline
+        run: python -m unittest scripts.test_external_links
       - name: Check official links (Blogger only when explicitly selected)
         env:
           INCLUDE_BLOGGER: ${{ github.event_name == 'workflow_dispatch' && inputs.include_blogger || 'false' }}
