@@ -9,6 +9,16 @@ from scripts.triage_search_console import (
 
 
 class SearchConsoleTriageTests(unittest.TestCase):
+    def test_blogger_redirect_errors_can_be_normal_mobile_redirects(self):
+        url = "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_23.html"
+        report = render_report([url], "redirect-error")
+        self.assertIn("تنبيه خاص بتحويلات Blogger للهاتف", report)
+        self.assertIn("302", report)
+        self.assertIn("?m=1", report)
+        self.assertIn("canonical", report)
+        self.assertIn("لا تحظر ?m=1", report)
+        self.assertNotIn("حلقة تحويل مؤكدة", report)
+
     def test_arabic_csv_with_bom_and_duplicates(self):
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder) / "urls.csv"

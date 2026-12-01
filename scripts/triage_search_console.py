@@ -118,7 +118,8 @@ def recommendation(category, reason):
     if category == "خارج المدونة":
         return "تحقق من اختيار خاصية Blogger الصحيحة في Search Console"
     if reason == "redirect-error":
-        return "افحص وجهة التحويل ورمز HTTP قبل اتخاذ قرار"
+        return ("قد يكون تحويل Blogger 302 إلى ?m=1 طبيعيًا؛ افحص سلسلة التحويل "
+                "ونسخة الهاتف وcanonical قبل تغيير أي إعداد")
     if reason == "blocked-robots":
         return "افحص المسار وقواعد robots.txt قبل أي تعديل"
     if reason == "alternate-canonical":
@@ -240,6 +241,20 @@ def render_report(urls, reason, limit=20, baseline_urls=None):
         )) + " |")
     if len(records) > limit:
         lines.append(f"\nعرض أول {limit} عنوانًا من {len(records)}. استخدم --limit لعرض المزيد.")
+    if reason == "redirect-error":
+        lines.extend([
+            "",
+            "## تنبيه خاص بتحويلات Blogger للهاتف",
+            "",
+            "قد يُظهر Search Console حالة Redirect error بسبب تحويل Blogger التلقائي "
+            "من المقال إلى عنوانه نفسه مع ?m=1 للمستخدمين على الهاتف؛ "
+            "وهذا ليس إثباتًا لقاعدة تحويل خاطئة.",
+            "افحص عنوانًا ممثلًا عبر اختبار عنوان URL المنشور، وتأكد من أن نسخة "
+            "الهاتف تستجيب بمحتوى المقال (HTTP 200) وتعلن canonical للعنوان الأصلي. "
+            "إذا ظهرت وجهة أخرى أو حلقة تحويل أو noindex، حقق فيها على حدة.",
+            "لا تحظر ?m=1، ولا تُنشئ تحويلات متبادلة أو تطلب التحقق من الإصلاح "
+            "لمجرد وجود التحويل المعتاد.",
+        ])
     if not records:
         lines.append("\nلا توجد روابط صالحة ضمن العمود المختار.")
     if baseline_urls is not None and reason == "redirect-error":
