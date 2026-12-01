@@ -141,6 +141,14 @@
 
 - [أنواع العزل وخيارات المعاينة في مركز الخدمات](services/index.html#insulation)
 
+## فهرسة أدلة GitHub Pages
+
+- عنوان مركز الخدمات: https://bellsystem35.github.io/-24-BELL-SYSTEM/services/
+- خريطة الموقع (21 صفحة): https://bellsystem35.github.io/-24-BELL-SYSTEM/sitemap.xml
+- تُستخدم خاصية **بادئة عنوان URL** `https://bellsystem35.github.io/-24-BELL-SYSTEM/` في Google Search Console لمراجعة صفحات هذا المشروع إن أمكن التحقق من ملكيتها. هذه خاصية منفصلة عن مدونة Blogger والموقع الرسمي.
+- **تنبيه مهم:** ملف `robots.txt` في جذر هذا المستودع يُنشر تحت `/-24-BELL-SYSTEM/robots.txt`؛ هذا ليس مسار `/robots.txt` على جذر المضيف `bellsystem35.github.io`، ولذلك لا ينبغي الاعتماد عليه لتوجيه Googlebot أو تعريف Sitemap. قدّم رابط Sitemap مباشرة من تقرير «خرائط الموقع» في Search Console عند توفر صلاحية الملكية.
+- اقرأ تقرير «فحص عنوان URL» للصفحات الأساسية لفهم تاريخ الزحف وحالة الفهرسة والعنوان الأساسي الذي اختاره Google. نجاح النشر ووجود روابط في HTML لا يعنيان بالضرورة قبول Google فهرستها.
+
 ## وظيفة المستودع
 
 - تنظيم الوصول إلى صفحات الخدمة حسب المشكلة.
