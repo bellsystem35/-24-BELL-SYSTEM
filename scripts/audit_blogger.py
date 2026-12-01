@@ -205,7 +205,9 @@ class PostBodyLinks(HTMLParser):
             return
         href = attrs.get("href") or ""
         parsed = urlsplit(href)
-        if parsed.hostname not in ("bellsystem35.com", "www.bellsystem35.com"):
+        if parsed.scheme.lower() not in ("http", "https") or (
+            parsed.hostname or ""
+        ).lower() not in ("bellsystem35.com", "www.bellsystem35.com"):
             return
         self.count += 1
         self.destinations.add(parsed.scheme + "://" + parsed.hostname
