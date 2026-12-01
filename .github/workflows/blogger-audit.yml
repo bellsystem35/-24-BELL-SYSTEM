@@ -1,0 +1,26 @@
+name: Public Blogger SEO audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_blogger.py'
+      - '.github/workflows/blogger-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit-blogger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect Blogger sitemap, robots and public page signals
+        run: python scripts/audit_blogger.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blogger-public-seo-report
+          path: blogger-public-audit.csv
+          retention-days: 30

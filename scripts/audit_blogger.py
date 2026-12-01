@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Read-only audit of BELL SYSTEM's public Blogger pages.
+
+Reports HTTP availability and SEO signals. It does not access Search Console,
+determine whether Google has indexed a URL, or edit Blogger.
+"""
+import csv
+from collections import Counter
+from html.parser import HTMLParser
+import os
+from pathlib import Path
+import re
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+from urllib.robotparser import RobotFileParser
+import xml.etree.ElementTree as ET
+
+BLOG = "https://bellsystem-sharjah.blogspot.com"
+SITEMAPS = [BLOG + "/sitemap.xml", BLOG + "/sitemap-pages.xml"]
+KNOWN = [
+    BLOG + "/",
+    BLOG + "/2026/11/blog-post_440.html",
+    BLOG + "/2026/11/blog-post_889.html",
+    BLOG + "/2026/11/blog-post_273.html",
+    BLOG + "/2026/11/blog-post_307.html",
+    BLOG + "/2026/05/bell-system_01369603612.html",
+    BLOG + "/2026/05/bell-system_0692234832.html",
+    BLOG + "/2026/06/blog-post_51.html",
+]
+UA = "BELL-SYSTEM-Public-SEO-Audit/1.0"
+OUTPUT = Path("blogger-public-audit.csv")
+
+
+def request(url):
+    req = Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/xml,text/xml,*/*"}, method="GET")
+    try:
+        with urlopen(req, timeout=14) as res:
+            raw = res.read(600_000)
+            encoding = res.headers.get_content_charset() or "utf-8"
+            return res.status, raw.decode(encoding, errors="replace"), res.geturl(), res.headers.get("X-Robots-Tag", "")
+    except HTTPError as exc:
+        return exc.code, "", exc.geturl(), exc.headers.get("X-Robots-Tag", "")
+    except (URLError, TimeoutError, OSError) as exc:
+        return None, "", str(exc)[:100], ""
+
+
+def local_url(url):
+    parts = urlsplit(url)
+    return parts.hostname == "bellsystem-sharjah.blogspot.com" and parts.scheme == "https"
+
+
+def parse_sitemap(xml_text):
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return [], [], False
+    kind = root.tag.rsplit("}", 1)[-1]
+    children = []
+    for el in root:
+        if kind == "urlset" and el.tag.rsplit("}", 1)[-1] == "url":
+            loc = next((x.text for x in el if x.tag.rsplit("}", 1)[-1] == "loc"), None)
+            if loc:
+                children.append(loc)
+        if kind == "sitemapindex" and el.tag.rsplit("}", 1)[-1] == "sitemap":
+            loc = next((x.text for x in el if x.tag.rsplit("}", 1)[-1] == "loc"), None)
+            if loc:
+                children.append(loc)
+    return (children, [], True) if kind == "urlset" else ([], children, kind == "sitemapindex")
+
+
+class Signals(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.title = ""
+        self.in_title = False
+        self.canonicals = []
+        self.meta_robots = []
+        self.description = ""
+        self.h1_count = 0
+        self.image_count = 0
+        self.images_without_alt = 0
+        self.links_official = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "title":
+            self.in_title = True
+        if tag == "h1":
+            self.h1_count += 1
+        if tag == "link" and "canonical" in (a.get("rel") or "").lower().split():
+            self.canonicals.append(a.get("href") or "")
+        if tag == "meta":
+            name = (a.get("name") or "").lower()
+            if name in ("robots", "googlebot"):
+                self.meta_robots.append(a.get("content") or "")
+            if name == "description":
+                self.description = a.get("content") or ""
+        if tag == "img":
+            self.image_count += 1
+            if not (a.get("alt") or "").strip():
+                self.images_without_alt += 1
+        if tag == "a" and (a.get("href") or "").startswith(("https://bellsystem35.com/", "http://bellsystem35.com/")):
+            self.links_official += 1
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, value):
+        if self.in_title:
+            self.title += value
+
+
+def main():
+    robots_status, robots_text, _, _ = request(BLOG + "/robots.txt")
+    rp = None
+    if robots_status == 200:
+        rp = RobotFileParser()
+        rp.parse(robots_text.splitlines())
+
+    discovered = []
+    map_report = []
+    extra_sitemaps = []
+    for url in SITEMAPS:
+        status, body, final, _ = request(url)
+        urls, children, valid = parse_sitemap(body) if status == 200 else ([], [], False)
+        map_report.append((url, status, len(urls), valid))
+        discovered.extend(u for u in urls if local_url(u))
+        extra_sitemaps.extend(u for u in children if local_url(u))
+    for url in extra_sitemaps[:5]:
+        status, body, _, _ = request(url)
+        urls, _, valid = parse_sitemap(body) if status == 200 else ([], [], False)
+        map_report.append((url, status, len(urls), valid))
+        discovered.extend(u for u in urls if local_url(u))
+
+    urls = list(dict.fromkeys(KNOWN + [u for u in discovered if "/2026/" in u or "/p/" in u]))
+    urls = urls[:45]
+    records = []
+    for i, url in enumerate(urls):
+        if rp is not None and not rp.can_fetch(UA, url):
+            records.append({"url": url, "http": "robots-disallowed", "title": "", "canonical": "", "robots": "", "description": "", "h1": "", "official_links": "", "images_missing_alt": "", "note": "Crawler access disallowed for audit UA"})
+            continue
+        status, content, final, xrobots = request(url)
+        s = Signals()
+        if status == 200:
+            try:
+                s.feed(content)
+            except Exception:
+                pass
+        robots = "; ".join(s.meta_robots + ([xrobots] if xrobots else []))
+        canonical = "; ".join(s.canonicals)
+        note = []
+        if status in (403, 429) or status is None:
+            note.append("Inconclusive / possibly blocked")
+        if status in (404, 410):
+            note.append("Missing at audit time; check prior URL and equivalent replacement")
+        if status == 200 and not canonical:
+            note.append("No canonical detected in fetched HTML")
+        if status == 200 and "noindex" in robots.lower():
+            note.append("Noindex detected")
+        if status == 200 and final != url:
+            note.append("Redirected to " + final)
+        records.append({"url": url, "http": status or "network-error", "title": s.title.strip()[:150],
+                        "canonical": canonical, "robots": robots, "description": s.description[:180],
+                        "h1": s.h1_count if status == 200 else "", "official_links": s.links_official if status == 200 else "",
+                        "images_missing_alt": s.images_without_alt if status == 200 else "",
+                        "note": "; ".join(note)})
+        if i < len(urls) - 1:
+            time.sleep(0.8)
+
+    with OUTPUT.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "official_links", "images_missing_alt", "note"])
+        writer.writeheader()
+        writer.writerows(records)
+
+    counts = Counter(str(r["http"]) for r in records)
+    summary = ["## Public Blogger SEO audit (read-only)", "",
+        "This audits public HTML signals only; it is **not** a Google indexing report.",
+        f"Robots.txt GET: {robots_status}.",
+        "", "| Sitemap | HTTP | URLs | Valid XML |", "|---|---:|---:|---|"]
+    for u, status, count, valid in map_report:
+        summary.append(f"| {u} | {status} | {count} | {'yes' if valid else 'unverified'} |")
+    summary.extend(["", f"Checked {len(records)} URLs. HTTP statuses: {dict(counts)}.",
+                    "", "| URL | HTTP | Canonical | Noindex | Official links | Note |",
+                    "|---|---|---|---|---:|---|"])
+    for row in records:
+        short = row["url"].replace(BLOG, "")
+        summary.append(f"| {short} | {row['http']} | {'yes' if row['canonical'] else 'no'} | {'yes' if 'noindex' in row['robots'].lower() else 'no'} | {row['official_links']} | {row['note']} |")
+    report = "\n".join(summary) + "\n"
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(report)
+    print(f"robots={robots_status}, sitemaps={map_report}, checked={len(records)}, statuses={dict(counts)}")
+    for row in records:
+        if row["note"]:
+            print(row["http"], row["url"], row["note"])
+    return 0  # Inconclusive HTTP responses should not break Pages deployments.
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
