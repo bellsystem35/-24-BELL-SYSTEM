@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Read-only, limited check of public WordPress contact details.
+
+This retrieves the currently served HTML from seven explicitly named URLs.
+It does not access WordPress admin, change content, or test Google indexing.
+HTTP 403/429 or network errors are inconclusive rather than SEO failures.
+"""
+import json
+import os
+import re
+import time
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, quote, urlsplit
+from urllib.request import Request, urlopen
+
+BASE = "https://bellsystem35.com"
+NEW_PHONE = "0559550350"
+OLD_PHONE = "0528913062"
+PAGES = [
+    ("الرئيسية", "/"),
+    ("نموذج الحجز", "/book-service/"),
+    ("المتجر", "/shop/"),
+    ("خدمات الصرف الصحي", "/خدمة-صرف-صحي/"),
+    ("تسليك مجاري الشارقة", "/تسليك-مجاري-في-الشارقة-فتح-الانسدادات/"),
+    ("تسليك مجاري المجاز", "/تسليك-مجاري-المجاز/"),
+    ("تنظيف البالوعات", "/خدمة-تنظيف-بالوعات/"),
+]
+PHONE_PATTERN = re.compile(
+    r"(?<!\d)(?:\+?971[\s().-]*|0[\s().-]*)5(?:[\s().-]*\d){8}(?!\d)"
+)
+USER_AGENT = "BELL-SYSTEM-Contact-Consistency/1.0 (GitHub public site review)"
+MAX_HTML_BYTES = 900_000
+
+
+def numbers(value):
+    """Normalize UAE mobile formats to a local 10-digit form."""
+    for match in PHONE_PATTERN.finditer(value):
+        digits = re.sub(r"\D", "", match.group(0))
+        normalized = "0" + digits[3:] if digits.startswith("971") else digits
+        if len(normalized) == 10:
+            yield normalized
+
+
+def contact_destination_numbers(href):
+    """Inspect contact recipients, never numbers embedded in WhatsApp message text."""
+    value = href.strip()
+    if value.lower().startswith("tel:"):
+        return list(numbers(value[4:]))
+    parts = urlsplit(value)
+    host = (parts.hostname or "").lower()
+    if host in ("wa.me", "www.wa.me"):
+        return list(numbers(parts.path))
+    if host in ("api.whatsapp.com", "web.whatsapp.com", "www.whatsapp.com"):
+        return list(numbers(" ".join(parse_qs(parts.query).get("phone", []))))
+    return []
+
+
+class Contacts(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.skip = 0
+        self.text = []
+        self.targets = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "template", "noscript"):
+            self.skip += 1
+        if tag == "a":
+            href = dict(attrs).get("href") or ""
+            self.targets.extend(contact_destination_numbers(href))
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "template", "noscript"):
+            self.skip = max(0, self.skip - 1)
+
+    def handle_data(self, data):
+        if self.skip == 0:
+            self.text.append(data)
+
+    def counts(self):
+        shown = list(numbers(" ".join(self.text)))
+        return {
+            "old_text": shown.count(OLD_PHONE),
+            "new_text": shown.count(NEW_PHONE),
+            "old_contact_actions": self.targets.count(OLD_PHONE),
+            "new_contact_actions": self.targets.count(NEW_PHONE),
+        }
+
+
+def inspect(name, path, fetch=None):
+    url = BASE + quote(path, safe="/%")
+    row = {
+        "label": name, "url": BASE + path, "http": None, "final_url": "",
+        "old_text": "", "new_text": "", "old_contact_actions": "",
+        "new_contact_actions": "", "assessment": "غير حاسم",
+    }
+    if fetch is None:
+        def fetch(target):
+            request = Request(target, headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml",
+            }, method="GET")
+            return urlopen(request, timeout=14)
+    try:
+        response = fetch(url)
+    except HTTPError as error:
+        row["http"] = error.code
+        row["assessment"] = ("وصول مقيّد أو غير حاسم" if error.code in (401, 403, 429)
+                             else "تحقق من عنوان الصفحة" if error.code in (404, 410)
+                             else "استجابة HTTP لا تؤكد بيانات الاتصال")
+        return row
+    except (URLError, TimeoutError, OSError) as error:
+        row["assessment"] = "خطأ شبكة؛ لا نستنتج وجود رقم قديم"
+        return row
+    with response:
+        row["http"] = response.status
+        row["final_url"] = response.geturl()
+        if response.status != 200:
+            row["assessment"] = "لا يوجد HTML صالح للفحص"
+            return row
+        raw = response.read(MAX_HTML_BYTES + 1)
+        if len(raw) > MAX_HTML_BYTES:
+            row["assessment"] = "الصفحة كبيرة؛ نتيجة جزئية ولا يمكن اعتمادها"
+            return row
+        html = raw.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+    parser = Contacts()
+    parser.feed(html)
+    row.update(parser.counts())
+    if row["old_text"] or row["old_contact_actions"]:
+        row["assessment"] = "رقم قديم موجود في HTML الحالي؛ يحتاج تصحيحًا في WordPress"
+    elif row["new_text"] or row["new_contact_actions"]:
+        row["assessment"] = "رُصد الرقم المعتمد دون رصد القديم في النص وروابط الاتصال"
+    else:
+        row["assessment"] = "لم يُرصد أي من الرقمين؛ تحقق من روابط الاتصال برمجيًا"
+    return row
+
+
+def main():
+    results = []
+    for index, (name, path) in enumerate(PAGES):
+        if index:
+            time.sleep(2)
+        item = inspect(name, path)
+        results.append(item)
+        print(json.dumps(item, ensure_ascii=False))
+        if item["http"] == 429:
+            print("Stopping after HTTP 429 (Blogger/WordPress rate limit caution).")
+            break
+    date = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    report = [
+        "## فحص رقم الاتصال في صفحات WordPress المنشورة",
+        "",
+        f"فحص HTML عام للقراءة فقط بتاريخ {date}؛ لا يثبت فهرسة Google.",
+        "نميز نص HTML عن روابط tel وWhatsApp. 403/429 وأخطاء الشبكة غير حاسمة.",
+        "تكرار الرقم في القالب قد يزيد العدد ولا يمثل عدد العملاء.",
+        "",
+        "| الصفحة | HTTP | الرقم القديم: نص/اتصال | المعتمد: نص/اتصال | التقييم |",
+        "|---|---|---|---|---|",
+    ]
+    for row in results:
+        report.append(
+            f"| [{row['label']}]({row['url']}) | {row['http']} | "
+            f"{row['old_text']}/{row['old_contact_actions']} | "
+            f"{row['new_text']}/{row['new_contact_actions']} | {row['assessment']} |"
+        )
+    summary = "\n".join(report) + "\n"
+    print(summary)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            out.write(summary)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,44 @@
+"""Offline tests for live WordPress contact audit; no network calls."""
+import unittest
+from scripts.audit_official_contacts import Contacts, contact_destination_numbers, numbers
+
+
+class ContactAuditTests(unittest.TestCase):
+    def test_emirati_number_formats(self):
+        value = "052 891 3062 +971 52 891 3062 055-955-0350 971559550350"
+        self.assertEqual(list(numbers(value)), [
+            "0528913062", "0528913062", "0559550350", "0559550350",
+        ])
+
+    def test_contact_actions_ignore_whatsapp_message_text(self):
+        self.assertEqual(
+            contact_destination_numbers(
+                "https://wa.me/971559550350?text=old%20052%20891%203062"),
+            ["0559550350"],
+        )
+        self.assertEqual(contact_destination_numbers("tel:+971528913062"),
+                         ["0528913062"])
+        self.assertEqual(
+            contact_destination_numbers(
+                "https://api.whatsapp.com/send?phone=971559550350&text=0528913062"),
+            ["0559550350"],
+        )
+
+    def test_visible_text_and_actions_are_separate(self):
+        parser = Contacts()
+        parser.feed("""
+          <header><p>الهاتف: 052 891 3062</p>
+          <a href="tel:+971559550350">Call</a>
+          <a href="https://wa.me/971528913062">WhatsApp</a></header>
+          <script>var legacy = '0528913062';</script>
+          <p>055 955 0350</p>
+        """)
+        counts = parser.counts()
+        self.assertEqual(counts["old_text"], 1)
+        self.assertEqual(counts["new_text"], 1)
+        self.assertEqual(counts["old_contact_actions"], 1)
+        self.assertEqual(counts["new_contact_actions"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
