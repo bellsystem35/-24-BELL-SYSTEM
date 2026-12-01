@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, limited check of public WordPress contact details.
 
-This retrieves the currently served HTML from fifteen explicitly named URLs.
+This retrieves the currently served HTML from nineteen explicitly named URLs.
 It does not access WordPress admin, change content, or test Google indexing.
 HTTP 403/429 or network errors are inconclusive rather than SEO failures.
 """
@@ -22,6 +22,10 @@ PAGES = [
     ("الرئيسية", "/"),
     ("نموذج الحجز", "/book-service/"),
     ("المتجر", "/shop/"),
+    ("صيانة مجاري الصرف الصحي", "/صيانة-مجاري-الصرف-الصحي/"),
+    ("باقة تسليك المجاري", "/product/باقة-تسليك-المجاري-في-الشارقة-bell-system/"),
+    ("طوارئ الصرف الصحي بالمجاز", "/طوارئ-الصرف-الصحي-في-المجاز-الشارقة-24-س/"),
+    ("باقة صيانة المجاري", "/product/صيانة-مجارى-الصرف-الصحي-في-الشارقة/"),
     # Check older WordPress paths and regional pages flagged by stale search snippets.
     # Their appearance in search is not proof that live HTML has an outdated number.
     ("علاج الرمة - الرابط القديم", "/علاج-الرمة-في-الشارقة/"),
@@ -73,8 +77,14 @@ class Contacts(HTMLParser):
         self.skip = 0
         self.text = []
         self.targets = []
+        self.schema_targets = []
+        self.in_jsonld = False
+        self.jsonld_data = []
 
     def handle_starttag(self, tag, attrs):
+        if tag == "script" and (dict(attrs).get("type") or "").lower().split(";")[0].strip() == "application/ld+json":
+            self.in_jsonld = True
+            self.jsonld_data = []
         if tag in ("script", "style", "template", "noscript"):
             self.skip += 1
         if tag == "a":
@@ -82,11 +92,41 @@ class Contacts(HTMLParser):
             self.targets.extend(contact_destination_numbers(href))
 
     def handle_endtag(self, tag):
+        if tag == "script" and self.in_jsonld:
+            try:
+                structured = json.loads("".join(self.jsonld_data))
+                self.schema_targets.extend(self._schema_contact_numbers(structured))
+            except (ValueError, TypeError):
+                pass  # Invalid JSON-LD is inconclusive, not proof of a stale number.
+            self.in_jsonld = False
+            self.jsonld_data = []
         if tag in ("script", "style", "template", "noscript"):
             self.skip = max(0, self.skip - 1)
 
+    @staticmethod
+    def _schema_contact_numbers(item):
+        """Collect JSON-LD telephone fields without counting unrelated description text."""
+        found = []
+        if isinstance(item, dict):
+            for key, value in item.items():
+                if key.lower() in ("telephone", "phone", "contactnumber", "phonenumber"):
+                    if isinstance(value, str):
+                        found.extend(numbers(value))
+                    elif isinstance(value, list):
+                        for entry in value:
+                            if isinstance(entry, str):
+                                found.extend(numbers(entry))
+                elif isinstance(value, (dict, list)):
+                    found.extend(Contacts._schema_contact_numbers(value))
+        elif isinstance(item, list):
+            for value in item:
+                found.extend(Contacts._schema_contact_numbers(value))
+        return found
+
     def handle_data(self, data):
-        if self.skip == 0:
+        if self.in_jsonld:
+            self.jsonld_data.append(data)
+        elif self.skip == 0:
             self.text.append(data)
 
     def counts(self):
@@ -96,6 +136,8 @@ class Contacts(HTMLParser):
             "new_text": shown.count(NEW_PHONE),
             "old_contact_actions": self.targets.count(OLD_PHONE),
             "new_contact_actions": self.targets.count(NEW_PHONE),
+            "old_schema": self.schema_targets.count(OLD_PHONE),
+            "new_schema": self.schema_targets.count(NEW_PHONE),
         }
 
 
@@ -104,7 +146,8 @@ def inspect(name, path, fetch=None):
     row = {
         "label": name, "url": BASE + path, "http": None, "final_url": "",
         "old_text": "", "new_text": "", "old_contact_actions": "",
-        "new_contact_actions": "", "assessment": "غير حاسم",
+        "new_contact_actions": "", "old_schema": "", "new_schema": "",
+        "assessment": "غير حاسم",
     }
     if fetch is None:
         def fetch(target):
@@ -138,10 +181,10 @@ def inspect(name, path, fetch=None):
     parser = Contacts()
     parser.feed(html)
     row.update(parser.counts())
-    if row["old_text"] or row["old_contact_actions"]:
-        row["assessment"] = "رقم قديم موجود في HTML الحالي؛ يحتاج تصحيحًا في WordPress"
-    elif row["new_text"] or row["new_contact_actions"]:
-        row["assessment"] = "رُصد الرقم المعتمد دون رصد القديم في النص وروابط الاتصال"
+    if row["old_text"] or row["old_contact_actions"] or row["old_schema"]:
+        row["assessment"] = "رقم قديم في النص أو رابط اتصال أو JSON-LD الحالي؛ يحتاج تصحيحًا في WordPress"
+    elif row["new_text"] or row["new_contact_actions"] or row["new_schema"]:
+        row["assessment"] = "رُصد الرقم المعتمد دون رصد القديم في النص وروابط الاتصال وحقول JSON-LD"
     else:
         row["assessment"] = "لم يُرصد أي من الرقمين؛ تحقق من روابط الاتصال برمجيًا"
     return row
@@ -163,17 +206,17 @@ def main():
         "## فحص رقم الاتصال في صفحات WordPress المنشورة",
         "",
         f"فحص HTML عام للقراءة فقط بتاريخ {date}؛ لا يثبت فهرسة Google.",
-        "نميز نص HTML عن روابط tel وWhatsApp. 403/429 وأخطاء الشبكة غير حاسمة.",
+        "نميز النص وروابط tel وWhatsApp وحقول telephone في JSON-LD. 403/429 وأخطاء الشبكة غير حاسمة.",
         "تكرار الرقم في القالب قد يزيد العدد ولا يمثل عدد العملاء.",
         "",
-        "| الصفحة | HTTP | الرقم القديم: نص/اتصال | المعتمد: نص/اتصال | التقييم |",
+        "| الصفحة | HTTP | القديم: نص/اتصال/JSON-LD | المعتمد: نص/اتصال/JSON-LD | التقييم |",
         "|---|---|---|---|---|",
     ]
     for row in results:
         report.append(
             f"| [{row['label']}]({row['url']}) | {row['http']} | "
-            f"{row['old_text']}/{row['old_contact_actions']} | "
-            f"{row['new_text']}/{row['new_contact_actions']} | {row['assessment']} |"
+            f"{row['old_text']}/{row['old_contact_actions']}/{row['old_schema']} | "
+            f"{row['new_text']}/{row['new_contact_actions']}/{row['new_schema']} | {row['assessment']} |"
         )
     summary = "\n".join(report) + "\n"
     print(summary)

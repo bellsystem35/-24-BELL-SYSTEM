@@ -6,7 +6,7 @@ from scripts.audit_official_contacts import Contacts, PAGES, contact_destination
 class ContactAuditTests(unittest.TestCase):
     def test_selected_pages_include_termite_landing_and_inspection(self):
         paths = [path for _, path in PAGES]
-        self.assertEqual(len(paths), 15)
+        self.assertEqual(len(paths), 19)
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn("/مكافحة-النمل-الأبيض-في-الشارقة/", paths)
         self.assertIn("/فحص-النمل-الأبيض-في-الشارقة-علامات-الإ/", paths)
@@ -16,6 +16,11 @@ class ContactAuditTests(unittest.TestCase):
         self.assertIn("/مكافحة-النمل-الأبيض-في-الرحمانية-الشا/", paths)
         self.assertIn("/مكافحة-النمل-الأبيض-في-النوف-الشارقة-ف/", paths)
         self.assertIn("/product/مكافحة-النمل-الأبيض-في-الشارقة-bell-system/", paths)
+        for path in ("/صيانة-مجاري-الصرف-الصحي/",
+                     "/product/باقة-تسليك-المجاري-في-الشارقة-bell-system/",
+                     "/طوارئ-الصرف-الصحي-في-المجاز-الشارقة-24-س/",
+                     "/product/صيانة-مجارى-الصرف-الصحي-في-الشارقة/"):
+            self.assertIn(path, paths)
 
     def test_emirati_number_formats(self):
         value = "052 891 3062 +971 52 891 3062 055-955-0350 971559550350"
@@ -52,6 +57,31 @@ class ContactAuditTests(unittest.TestCase):
         self.assertEqual(counts["old_contact_actions"], 1)
         self.assertEqual(counts["new_contact_actions"], 1)
 
+
+    def test_jsonld_contact_telephone_only(self):
+        parser = Contacts()
+        parser.feed("""
+          <p>اتصل على 055 955 0350</p>
+          <script type="application/ld+json">
+            {"@type": "LocalBusiness",
+             "telephone": "+971 52 891 3062",
+             "contactPoint": [{"@type":"ContactPoint","telephone":"+971559550350"}],
+             "description": "رقم سابق 0528913062 في وصف حر"}
+          </script>
+          <script>var previous = "0528913062";</script>
+        """)
+        c = parser.counts()
+        self.assertEqual(c["old_text"], 0)
+        self.assertEqual(c["new_text"], 1)
+        self.assertEqual(c["old_schema"], 1)
+        self.assertEqual(c["new_schema"], 1)
+
+    def test_invalid_jsonld_is_ignored(self):
+        parser = Contacts()
+        parser.feed('<script type="application/ld+json">not-json</script>'
+                    '<p>055 955 0350</p>')
+        self.assertEqual(parser.counts()["new_text"], 1)
+        self.assertEqual(parser.counts()["old_schema"], 0)
 
 if __name__ == "__main__":
     unittest.main()
