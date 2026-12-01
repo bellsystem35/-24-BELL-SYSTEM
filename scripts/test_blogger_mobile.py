@@ -44,12 +44,29 @@ class BloggerMobileTests(unittest.TestCase):
         self.assertIn('غير', item['assessment'])
         self.assertNotIn('يحتاج مراجعة', item['assessment'])
 
+    def test_second_redirect_to_new_target_is_reported_without_following(self):
+        path = '/2026/11/blog-post_307.html'
+        responses = iter([
+            {'status': 302, 'location': path + '?m=1'},
+            {'status': 302, 'location': '/2026/11/blog-post_889.html?m=1'},
+        ])
+        calls = []
+        def fake(url):
+            calls.append(url)
+            return next(responses)
+        item = audit_one(path, fake, lambda: None)
+        self.assertEqual(item['mobile_http'], 302)
+        self.assertEqual(item['mobile_redirect_location'],
+                         '/2026/11/blog-post_889.html?m=1')
+        self.assertIn('تحويل ثانٍ', item['assessment'])
+        self.assertEqual(len(calls), 2)
+
     def test_mobile_redirect_loop_is_reviewed(self):
         path = '/2026/11/blog-post_307.html'
         responses = iter([{'status': 302, 'location': path + '?m=1'},
                           {'status': 302, 'location': path + '?m=1'}])
         item = audit_one(path, lambda url: next(responses), lambda: None)
-        self.assertIn('يحتاج مراجعة', item['assessment'])
+        self.assertIn('اشتباه بحلقة', item['assessment'])
 
 if __name__ == '__main__':
     unittest.main()
