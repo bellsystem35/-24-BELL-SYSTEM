@@ -1,9 +1,15 @@
 """Offline tests for identifying contextual Blogger-to-website links."""
+import os
+import tempfile
 import unittest
 from email.message import Message
+from pathlib import Path
 from unittest.mock import patch
 
-from scripts.audit_blogger import PostBodyLinks, ContactSignals, mobile_numbers, request, is_google_sorry_url
+from scripts.audit_blogger import (
+    BLOG, SITEMAPS, PostBodyLinks, ContactSignals,
+    mobile_numbers, request, is_google_sorry_url, main,
+)
 
 
 class PostBodyLinkTests(unittest.TestCase):
@@ -81,6 +87,39 @@ class BloggerThrottleTests(unittest.TestCase):
         self.assertEqual(final, "https://www.google.com/sorry/")
         self.assertEqual(robots, "")
         self.assertNotIn("private-query-string", final)
+
+
+class BloggerPreflightThrottleTests(unittest.TestCase):
+    def _check_preflight_stop(self, throttle_request_number):
+        calls = []
+        xml = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
+        def fake_request(url):
+            calls.append(url)
+            if len(calls) == throttle_request_number:
+                return 429, "", "https://www.google.com/sorry/", ""
+            content = "User-agent: *\\nAllow: /\\n" if url.endswith("robots.txt") else xml
+            return 200, content, url, ""
+
+        with tempfile.TemporaryDirectory() as folder:
+            report_path = Path(folder) / "blogger-public-audit.csv"
+            with (patch("scripts.audit_blogger.request", side_effect=fake_request),
+                  patch("scripts.audit_blogger.OUTPUT", report_path),
+                  patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""})):
+                code = main()
+            report = report_path.read_text(encoding="utf-8-sig")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), throttle_request_number)
+        self.assertIn("deferred-429", report)
+        self.assertNotIn("Missing at audit time", report)
+
+    def test_robots_rate_limit_stops_all_requests(self):
+        self._check_preflight_stop(1)
+
+    def test_first_sitemap_rate_limit_stops_all_requests(self):
+        self._check_preflight_stop(2)
+
+    def test_second_sitemap_rate_limit_stops_all_requests(self):
+        self._check_preflight_stop(3)
 
 
 if __name__ == "__main__":

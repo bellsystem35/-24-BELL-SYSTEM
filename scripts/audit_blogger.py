@@ -240,17 +240,30 @@ def main():
     discovered = []
     map_report = []
     extra_sitemaps = []
+    # A 429 at robots.txt or a sitemap means stop all subsequent network
+    # requests, not only article requests. Keep a valid deferred report.
+    preflight_throttled = robots_status == 429
     for url in SITEMAPS:
+        if preflight_throttled:
+            map_report.append((url, "deferred-429", 0, False))
+            continue
         status, body, final, _ = request(url)
         urls, children, valid = parse_sitemap(body) if status == 200 else ([], [], False)
         map_report.append((url, status, len(urls), valid))
         discovered.extend(u for u in urls if local_url(u))
         extra_sitemaps.extend(u for u in children if local_url(u))
+        if status == 429:
+            preflight_throttled = True
     for url in extra_sitemaps[:5]:
+        if preflight_throttled:
+            map_report.append((url, "deferred-429", 0, False))
+            continue
         status, body, _, _ = request(url)
         urls, _, valid = parse_sitemap(body) if status == 200 else ([], [], False)
         map_report.append((url, status, len(urls), valid))
         discovered.extend(u for u in urls if local_url(u))
+        if status == 429:
+            preflight_throttled = True
 
     # Always inspect a few important articles, and rotate the remaining
     # sitemap URLs between weeks. The full sitemap counts are still recorded.
@@ -262,7 +275,7 @@ def main():
     selected = (rotating[offset:] + rotating[:offset])[:room]
     urls = list(dict.fromkeys(KNOWN + selected))[:MAX_PAGES]
     records = []
-    rate_limits = 0
+    rate_limits = STOP_AFTER_RATE_LIMITS if preflight_throttled else 0
     for i, url in enumerate(urls):
         if rate_limits >= STOP_AFTER_RATE_LIMITS:
             records.append({
@@ -272,7 +285,9 @@ def main():
                 "official_links": "", "post_body_detected": "",
                 "contextual_official_links": "", "contextual_unique_destinations": "",
                 "contextual_nofollow_or_sponsored": "", "images_missing_alt": "",
-                "note": "Skipped after repeated HTTP 429; do not classify as missing",
+                "note": ("Skipped after preflight HTTP 429; no article was fetched"
+                         if preflight_throttled else
+                         "Skipped after repeated article HTTP 429; do not classify as missing"),
             })
             continue
         if rp is not None and not rp.can_fetch(UA, url):
@@ -352,7 +367,9 @@ def main():
         "This audits public HTML signals only; it is **not** a Google indexing report.",
         "A redirect to google.com/sorry counts as inconclusive throttling, even if the challenge returns HTTP 200.",
         f"Crawl budget: up to {MAX_PAGES} URLs per run, rotating via sitemap weekly. "
-        f"Stop requesting after {STOP_AFTER_RATE_LIMITS} HTTP 429 responses.",
+        f"Stop immediately if robots.txt or a sitemap returns HTTP 429, or "
+        f"after {STOP_AFTER_RATE_LIMITS} article HTTP 429 responses.",
+        f"Preflight rate limited: {'yes; article probes deferred' if preflight_throttled else 'no'}.",
         f"Robots.txt GET: {robots_status} (an inconclusive 404 here is not proof of Google blocking).",
         "", "| Sitemap | HTTP | URLs | Valid XML |", "|---|---:|---:|---|"]
     for u, status, count, valid in map_report:
