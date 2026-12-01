@@ -17,12 +17,15 @@ TARGETS = [
     ("الموقع الرسمي", "https://bellsystem35.com/"),
     ("نموذج الحجز", "https://bellsystem35.com/book-service/"),
     ("تنظيف البالوعات", "https://bellsystem35.com/خدمة-تنظيف-بالوعات/"),
-    ("تسليك المجاري", "https://bellsystem35.com/2026/04/12/تسليك-مجاري-في-الشارقة/"),
+    ("تسليك المجاري — صفحة الخدمة", "https://bellsystem35.com/تسليك-مجاري-في-الشارقة-فتح-الانسدادات/"),
+    ("خدمات الصرف الصحي — الصفحة الأم", "https://bellsystem35.com/خدمة-صرف-صحي/"),
+    ("مقال تسليك المجاري في WordPress", "https://bellsystem35.com/2026/04/12/تسليك-مجاري-في-الشارقة/"),
     ("شفط المجاري", "https://bellsystem35.com/شفط-المجاري/"),
     ("مكافحة الآفات دبي", "https://bellsystem35.com/dubai-pest-control/"),
     ("مقال اختيار خدمة الصرف", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_440.html"),
     ("مقال تنظيف البالوعات", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_889.html"),
     ("مقال تسليك المجاري", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_273.html"),
+    ("مقال روائح المجاري", "https://bellsystem-sharjah.blogspot.com/2026/11/blog-post_307.html"),
     ("موقع BELL SYSTEM على 2GIS", "https://2gis.ae/sharjah/firm/70000001097609823"),
 ]
 
