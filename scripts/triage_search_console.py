@@ -12,6 +12,25 @@ import re
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 BLOG_HOST = "bellsystem-sharjah.blogspot.com"
+# Publicly documented examples in tracking issue #15. These were recorded as
+# redirect errors in GSC's 2026-11-23 index snapshot. Not a live URL test.
+KNOWN_NINE_REDIRECT_PATHS = (
+    "/2026/11/blog-post_23.html",
+    "/2026/11/blog-post_886.html",
+    "/2026/11/blog-post_366.html",
+    "/2026/11/blog-post_896.html",
+    "/2026/11/blog-post_147.html",
+    "/2026/11/blog-post.html",
+    "/2026/11/bathroom-floor-drain-cleaning-sharjah-dubai.html",
+    "/2026/11/building-drainage-incident-guide-sharjah-dubai.html",
+    "/2026/11/drainage-work-handover-sharjah-dubai.html",
+)
+
+
+def known_nine_redirect_urls():
+    """Return the nine prior examples for local CSV comparison only."""
+    return [f"https://{BLOG_HOST}{path}" for path in KNOWN_NINE_REDIRECT_PATHS]
+
 REASONS = {
     "redirect-error": "خطأ في إعادة التوجيه",
     "alternate-canonical": "صفحة بديلة تتضمن علامة أساسية مناسبة",
@@ -240,8 +259,11 @@ def main():
     parser.add_argument("csv_file", type=Path, help="Local Search Console CSV export")
     parser.add_argument("--reason", required=True, choices=sorted(REASONS))
     parser.add_argument("--output", type=Path, help="Optional path for a local Markdown report")
-    parser.add_argument("--baseline", type=Path,
-                        help="Private local CSV/TXT of previously known redirect-error URLs")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--baseline", type=Path,
+                            help="Private local CSV/TXT of previously known redirect-error URLs")
+    comparison.add_argument("--known-nine", action="store_true",
+                            help="Use the nine publicly documented Blogger redirect errors as baseline")
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
     if not 1 <= args.limit <= 500:
@@ -251,15 +273,18 @@ def main():
     except (OSError, UnicodeError, ValueError) as exc:
         parser.error(str(exc))
     baseline_urls = None
-    if args.baseline:
+    if args.baseline or args.known_nine:
         if args.reason != "redirect-error":
-            parser.error("--baseline is supported only with --reason redirect-error")
-        try:
-            baseline_urls = load_urls(args.baseline)
-        except (OSError, UnicodeError, ValueError) as exc:
-            parser.error(f"Cannot read baseline: {exc}")
-        if not baseline_urls:
-            parser.error("The baseline has no valid URLs")
+            parser.error("--baseline and --known-nine require --reason redirect-error")
+        if args.known_nine:
+            baseline_urls = known_nine_redirect_urls()
+        else:
+            try:
+                baseline_urls = load_urls(args.baseline)
+            except (OSError, UnicodeError, ValueError) as exc:
+                parser.error(f"Cannot read baseline: {exc}")
+            if not baseline_urls:
+                parser.error("The baseline has no valid URLs")
     report = render_report(urls, args.reason, args.limit, baseline_urls=baseline_urls)
     if args.output:
         args.output.write_text(report, encoding="utf-8")
