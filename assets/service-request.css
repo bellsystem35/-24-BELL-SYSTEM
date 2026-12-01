@@ -29,6 +29,11 @@
 .request-field { min-width: 0; }
 .request-wide { grid-column: 1 / -1; }
 
+.request-requirements {
+  margin: 1rem 0 0;
+  color: #475569;
+}
+
 .request-field label {
   display: block;
   margin-bottom: 6px;
@@ -55,6 +60,21 @@
 .request-field input::placeholder { color: #64748b; }
 .request-field select { cursor: pointer; }
 .request-optional { color: #536273; font-size: .85em; font-weight: 400; }
+
+.request-field :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #b42318;
+  box-shadow: 0 0 0 1px #b42318;
+}
+
+.service-request .request-error {
+  margin: 6px 0 0;
+  color: #9d301b;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.8;
+}
+
+.request-error[hidden] { display: none; }
 
 .service-request .request-help {
   margin: 6px 0 0;

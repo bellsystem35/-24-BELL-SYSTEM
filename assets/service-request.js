@@ -30,40 +30,49 @@
   const form = document.createElement('form');
   form.className = 'request-form';
   form.setAttribute('aria-label', 'تجهيز طلب الخدمة عبر واتساب');
+  form.noValidate = true;
   // Controls intentionally have no names: no native GET submission can expose their values.
   // The form is mounted only after its submit handler has been attached.
   form.innerHTML = `
+    <p class="request-requirements">الخدمة والإمارة والمنطقة ونوع العقار مطلوبة. تفاصيل المشكلة اختيارية.</p>
     <div class="request-fields">
       <div class="request-field">
         <label for="request-service">الخدمة المطلوبة</label>
-        <select id="request-service" required><option value="">اختر الخدمة</option></select>
+        <select id="request-service" required aria-describedby="request-service-error"><option value="">اختر الخدمة</option></select>
+        <p class="request-error" id="request-service-error" hidden></p>
       </div>
       <div class="request-field">
         <label for="request-city">الإمارة</label>
-        <select id="request-city" required aria-describedby="request-city-note">
+        <select id="request-city" required aria-describedby="request-city-note request-city-error">
           <option value="">اختر الإمارة</option>
           <option value="sharjah">الشارقة</option>
           <option value="dubai">دبي</option>
         </select>
         <p class="request-help" id="request-city-note" aria-live="polite"></p>
+        <p class="request-error" id="request-city-error" hidden></p>
       </div>
       <div class="request-field">
         <label for="request-area">المنطقة أو الحي</label>
-        <input id="request-area" type="text" required minlength="2" maxlength="80" autocomplete="address-level3" placeholder="مثال: التعاون أو القصيص">
+        <input id="request-area" type="text" required minlength="2" maxlength="80" autocomplete="address-level3" aria-describedby="request-area-help request-area-error" placeholder="مثال: التعاون أو القصيص">
+        <p class="request-help" id="request-area-help">من حرفين إلى 80 حرفًا.</p>
+        <p class="request-error" id="request-area-error" hidden></p>
       </div>
       <div class="request-field">
         <label for="request-property">نوع العقار</label>
-        <select id="request-property" required>
+        <select id="request-property" required aria-describedby="request-property-error">
           <option value="">اختر نوع العقار</option>
           <option>شقة</option><option>فيلا أو منزل</option><option>مبنى سكني</option>
           <option>مطعم أو مقهى</option><option>محل أو مكتب</option>
           <option>مستودع أو منشأة</option><option>عقار آخر</option>
         </select>
+        <p class="request-error" id="request-property-error" hidden></p>
       </div>
       <div class="request-field request-wide">
         <label for="request-details">تفاصيل المشكلة <span class="request-optional">(اختياري)</span></label>
-        <textarea id="request-details" rows="3" maxlength="600" aria-describedby="request-details-help"></textarea>
+        <textarea id="request-details" rows="3" maxlength="600" aria-describedby="request-details-help request-details-limit request-details-error"></textarea>
         <p class="request-help" id="request-details-help">أضف التفاصيل التي تساعد الفريق على فهم الطلب.</p>
+        <p class="request-help" id="request-details-limit">يمكنك كتابة حتى 600 حرف.</p>
+        <p class="request-error" id="request-details-error" hidden></p>
       </div>
     </div>
     <div class="request-review-action">
@@ -95,10 +104,15 @@
   const whatsapp = form.querySelector('.request-whatsapp');
   const status = form.querySelector('.request-status');
   const dubaiOption = citySelect.querySelector('[value="dubai"]');
+  const fields = [serviceSelect, citySelect, area, property, details];
+  const fieldErrors = new Map(fields.map(field => [field, form.querySelector(`#${field.id}-error`)]));
+  const allowedProperties = new Set([...property.options].filter(option => option.value && !option.disabled).map(option => option.value));
+  let validationAttempted = false;
+  let showingValidationStatus = false;
 
   if (fixedService) {
     serviceSelect.replaceChildren(new Option(fixedService.label, fixedService.id, true, true));
-    serviceSelect.setAttribute('aria-describedby', 'request-fixed-service');
+    serviceSelect.setAttribute('aria-describedby', `request-fixed-service ${serviceSelect.getAttribute('aria-describedby')}`);
     const serviceHint = document.createElement('p');
     serviceHint.id = 'request-fixed-service';
     serviceHint.className = 'request-help';
@@ -125,10 +139,56 @@
     return url.origin === window.location.origin && url.pathname === window.location.pathname;
   });
 
+  function setStatus(text, isValidationStatus = false) {
+    if (status.textContent !== text) status.textContent = text;
+    showingValidationStatus = isValidationStatus;
+  }
+
   function invalidatePreview() {
-    if (!preview.hidden) status.textContent = 'تغيّرت التفاصيل. راجع الرسالة مرة أخرى قبل فتح واتساب.';
+    if (!preview.hidden) setStatus('تغيّرت التفاصيل. راجع الرسالة مرة أخرى قبل فتح واتساب.');
     preview.hidden = true;
     whatsapp.removeAttribute('href');
+  }
+
+  function validationMessage(field) {
+    const service = selectedService();
+    if (field === serviceSelect && (!service || (fixedService && service.id !== fixedService.id))) {
+      return 'اختر الخدمة المطلوبة.';
+    }
+    if (field === citySelect) {
+      if (!isCity(citySelect.value)) return 'اختر الإمارة.';
+      if (service?.sharjahOnly && citySelect.value !== 'sharjah') return 'هذه الخدمة متاحة في الشارقة فقط.';
+    }
+    if (field === area) {
+      if (area.value.trim().length < 2) return 'اكتب اسم المنطقة أو الحي من حرفين على الأقل.';
+      if (area.value.length > 80) return 'اكتب اسم منطقة لا يتجاوز 80 حرفًا.';
+    }
+    if (field === property && !allowedProperties.has(property.value)) return 'اختر نوع العقار.';
+    if (field === details && details.value.length > 600) return 'اكتب تفاصيل لا تتجاوز 600 حرف.';
+    return '';
+  }
+
+  function validateFields(fieldsToCheck) {
+    if (!validationAttempted) return [];
+    fieldsToCheck.forEach(field => {
+      const error = fieldErrors.get(field);
+      if (!error) return;
+      const text = validationMessage(field);
+      error.textContent = text;
+      error.hidden = !text;
+      field.setCustomValidity(text);
+      if (text) field.setAttribute('aria-invalid', 'true');
+      else field.removeAttribute('aria-invalid');
+    });
+    const invalidFields = fields.filter(field => field.getAttribute('aria-invalid') === 'true');
+    if (invalidFields.length) setStatus('راجع الحقول الموضّحة وأكمل البيانات المطلوبة.', true);
+    else if (showingValidationStatus) setStatus('');
+    return invalidFields;
+  }
+
+  function focusField(field) {
+    field.focus({ preventScroll: true });
+    (field.closest('.request-field') || field).scrollIntoView({ block: 'center' });
   }
 
   function normalizeContext(serviceId, city) {
@@ -194,6 +254,7 @@
     detailsHelp.textContent = context.service ? context.service.hint : 'أضف التفاصيل التي تساعد الفريق على فهم الطلب.';
     invalidatePreview();
     updateRequestLinks();
+    validateFields([serviceSelect, citySelect]);
     if (context.city) {
       document.dispatchEvent(new CustomEvent('service-city-select', { detail: { city: context.city } }));
     }
@@ -211,31 +272,39 @@
   }
 
   function onFieldsChanged(event) {
-    area.setCustomValidity('');
     invalidatePreview();
     if (event.type === 'change' && [serviceSelect, citySelect].includes(event.target)) {
       const context = normalizeContext(serviceSelect.value, citySelect.value);
       applyContext(context);
       // The request anchor prevents an older #dubai/#sharjah anchor overriding this choice.
       writeContext(context, 'replace', '#request');
+      return;
     }
+    validateFields([serviceSelect, citySelect].includes(event.target) ? [serviceSelect, citySelect] : [event.target]);
   }
   form.addEventListener('input', onFieldsChanged);
   form.addEventListener('change', onFieldsChanged);
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    validationAttempted = true;
     invalidatePreview();
-    area.setCustomValidity(area.value.trim().length < 2 ? 'اكتب اسم المنطقة أو الحي.' : '');
-    if (!form.reportValidity()) return;
     const service = selectedService();
-    if (!service || !isCity(citySelect.value)) return;
-    if (service.sharjahOnly && citySelect.value !== 'sharjah') {
+    let cityCorrected = false;
+    if (service?.sharjahOnly && (!fixedService || service.id === fixedService.id) && citySelect.value !== 'sharjah') {
       const context = normalizeContext(service.id, citySelect.value);
       applyContext(context);
       writeContext(context, 'replace', '#request');
-      status.textContent = 'العزل متاح في الشارقة فقط. راجع الإمارة وأعد تجهيز الرسالة.';
-      citySelect.focus();
+      cityCorrected = true;
+    }
+    const invalidFields = validateFields(fields);
+    if (invalidFields.length) {
+      focusField(invalidFields[0]);
+      return;
+    }
+    if (cityCorrected) {
+      setStatus('العزل متاح في الشارقة فقط. راجع الإمارة وأعد تجهيز الرسالة.', true);
+      focusField(citySelect);
       return;
     }
     const lines = [
@@ -248,7 +317,7 @@
     message.textContent = draft;
     whatsapp.href = `https://wa.me/971559550350?text=${encodeURIComponent(draft)}`;
     preview.hidden = false;
-    status.textContent = 'الرسالة جاهزة للمراجعة. لم يُرسل الطلب إلى الشركة.';
+    setStatus('الرسالة جاهزة للمراجعة. لم يُرسل الطلب إلى الشركة.');
     previewTitle.focus();
   });
   form.querySelector('.request-edit').addEventListener('click', () => {
@@ -271,8 +340,7 @@
       writeContext(context, 'push', '#request');
       if (contextChanged) applyContext(context);
       const firstField = serviceSelect.value ? (citySelect.value ? area : citySelect) : serviceSelect;
-      firstField.focus({ preventScroll: true });
-      (firstField.closest('.request-field') || firstField).scrollIntoView({ block: 'center' });
+      focusField(firstField);
     });
   });
 
