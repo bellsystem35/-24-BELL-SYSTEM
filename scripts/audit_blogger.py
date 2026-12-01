@@ -124,6 +124,52 @@ class Signals(HTMLParser):
             self.h1_parts[-1] += value
 
 
+class PostBodyLinks(HTMLParser):
+    """Count links inside Blogger post-body separately from theme navigation.
+
+    Uses nested div depth so header/footer/sidebar links are never presented
+    as contextual links. A missing post-body marker is reported as unknown.
+    """
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.div_depth = 0
+        self.post_depth = None
+        self.detected = False
+        self.count = 0
+        self.destinations = set()
+        self.nofollow_count = 0
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "div":
+            self.div_depth += 1
+            classes = (attrs.get("class") or "").split()
+            itemprops = (attrs.get("itemprop") or "").split()
+            if self.post_depth is None and (
+                "post-body" in classes or "articleBody" in itemprops
+            ):
+                self.post_depth = self.div_depth
+                self.detected = True
+        if tag != "a" or self.post_depth is None:
+            return
+        href = attrs.get("href") or ""
+        parsed = urlsplit(href)
+        if parsed.hostname not in ("bellsystem35.com", "www.bellsystem35.com"):
+            return
+        self.count += 1
+        self.destinations.add(parsed.scheme + "://" + parsed.hostname
+                              + parsed.path.rstrip("/"))
+        rel = (attrs.get("rel") or "").lower().split()
+        if "nofollow" in rel or "sponsored" in rel:
+            self.nofollow_count += 1
+
+    def handle_endtag(self, tag):
+        if tag == "div":
+            if self.post_depth == self.div_depth:
+                self.post_depth = None
+            self.div_depth = max(0, self.div_depth - 1)
+
+
 def main():
     robots_status, robots_text, _, _ = request(BLOG + "/robots.txt")
     rp = None
@@ -163,18 +209,25 @@ def main():
                 "url": url, "http": "deferred-429",
                 "title": "", "canonical": "", "robots": "", "description": "",
                 "h1": "", "h1_texts": "", "secondary_h1": "",
-                "official_links": "", "images_missing_alt": "",
+                "official_links": "", "post_body_detected": "",
+                "contextual_official_links": "", "contextual_unique_destinations": "",
+                "contextual_nofollow_or_sponsored": "", "images_missing_alt": "",
                 "note": "Skipped after repeated HTTP 429; do not classify as missing",
             })
             continue
         if rp is not None and not rp.can_fetch(UA, url):
-            records.append({"url": url, "http": "robots-disallowed", "title": "", "canonical": "", "robots": "", "description": "", "h1": "", "official_links": "", "images_missing_alt": "", "note": "Crawler access disallowed for audit UA"})
+            records.append({"url": url, "http": "robots-disallowed", "title": "", "canonical": "", "robots": "", "description": "", "h1": "", "h1_texts": "", "secondary_h1": "", "official_links": "",
+                "post_body_detected": "", "contextual_official_links": "",
+                "contextual_unique_destinations": "", "contextual_nofollow_or_sponsored": "",
+                "images_missing_alt": "", "note": "Crawler access disallowed for audit UA"})
             continue
         status, content, final, xrobots = request(url)
         s = Signals()
+        body_links = PostBodyLinks()
         if status == 200:
             try:
                 s.feed(content)
+                body_links.feed(content)
             except Exception:
                 pass
         robots = "; ".join(s.meta_robots + ([xrobots] if xrobots else []))
@@ -198,6 +251,10 @@ def main():
                         "h1_texts": " | ".join(" ".join(part.split())[:160] for part in s.h1_parts) if status == 200 else "",
                         "secondary_h1": " ".join(s.h1_parts[1].split())[:160] if status == 200 and len(s.h1_parts) > 1 else "",
                         "official_links": s.links_official if status == 200 else "",
+                        "post_body_detected": "yes" if body_links.detected else "no" if status == 200 else "",
+                        "contextual_official_links": body_links.count if status == 200 and body_links.detected else "",
+                        "contextual_unique_destinations": len(body_links.destinations) if status == 200 and body_links.detected else "",
+                        "contextual_nofollow_or_sponsored": body_links.nofollow_count if status == 200 and body_links.detected else "",
                         "images_missing_alt": s.images_without_alt if status == 200 else "",
                         "note": "; ".join(note)})
         if i < len(urls) - 1:
@@ -205,7 +262,7 @@ def main():
             time.sleep(2.5 if status != 429 else 6.0)
 
     with OUTPUT.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "h1_texts", "secondary_h1", "official_links", "images_missing_alt", "note"])
+        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "h1_texts", "secondary_h1", "official_links", "post_body_detected", "contextual_official_links", "contextual_unique_destinations", "contextual_nofollow_or_sponsored", "images_missing_alt", "note"])
         writer.writeheader()
         writer.writerows(records)
 
@@ -215,6 +272,8 @@ def main():
     multiple_h1 = sum(int(r["h1"] or 0) > 1 for r in html_ok)
     explicit_noindex = sum("noindex" in r["robots"].lower() for r in html_ok)
     official_links = sum(int(r["official_links"] or 0) for r in html_ok)
+    contextual_pages = [r for r in html_ok if r.get("post_body_detected") == "yes"]
+    contextual_links = sum(int(r["contextual_official_links"]) for r in contextual_pages)
     repeated_heading = Counter(r.get("secondary_h1", "") for r in html_ok if r.get("secondary_h1")).most_common(1)
     repeated_theme_note = (f"Most common secondary H1: {repeated_heading[0][0]} "
                            f"({repeated_heading[0][1]}/{len(html_ok)} HTTP 200 pages).") if repeated_heading else "No secondary H1 captured."
@@ -231,12 +290,14 @@ def main():
                     f"Explicit noindex: {explicit_noindex}.",
                     f"Pages with more than one H1: {multiple_h1}/{len(html_ok)}. This may be a theme layout pattern, not proof of failed indexing.",
                     repeated_theme_note,
-                    f"Total official-site links in these pages: {official_links}, including any sitewide header/footer links. Count alone is not a quality metric.",
-                    "", "| URL | HTTP | Canonical | Noindex | Official links | Note |",
-                    "|---|---|---|---|---:|---|"])
+                    f"All official-site links in fetched HTML: {official_links} (includes header and footer).",
+                    f"Official-site links in post body: {contextual_links} across {len(contextual_pages)} pages with a detected post-body container.",
+                    "If the post-body marker is absent, body-link counts are unknown, not zero.",
+                    "", "| URL | HTTP | Canonical | Noindex | All official links | Links in post body | Note |",
+                    "|---|---|---|---|---:|---:|---|"])
     for row in records:
         short = row["url"].replace(BLOG, "")
-        summary.append(f"| {short} | {row['http']} | {'yes' if row['canonical'] else 'no'} | {'yes' if 'noindex' in row['robots'].lower() else 'no'} | {row['official_links']} | {row['note']} |")
+        summary.append(f"| {short} | {row['http']} | {'yes' if row['canonical'] else 'no'} | {'yes' if 'noindex' in row['robots'].lower() else 'no'} | {row['official_links']} | {row.get('contextual_official_links', '')} | {row['note']} |")
     report = "\n".join(summary) + "\n"
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:

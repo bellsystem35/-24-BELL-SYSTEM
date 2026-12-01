@@ -16,5 +16,7 @@ jobs:
           python-version: "3.12"
       - name: Validate audit script syntax without crawling external sites
         run: python -m py_compile scripts/check_site.py scripts/audit_blogger.py scripts/audit_external_links.py
+      - name: Test Blogger contextual-link parser without network access
+        run: python -m unittest scripts.test_blogger_parser
       - name: Check pages, internal links, anchors and SEO basics
         run: python scripts/check_site.py
