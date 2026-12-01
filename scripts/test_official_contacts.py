@@ -6,9 +6,19 @@ from scripts.audit_official_contacts import Contacts, PAGES, contact_destination
 class ContactAuditTests(unittest.TestCase):
     def test_selected_pages_include_termite_landing_and_inspection(self):
         paths = [path for _, path in PAGES]
-        self.assertEqual(len(paths), 29)
+        self.assertEqual(len(paths), 38)
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn("/مكافحة-النمل-الأبيض-في-الشارقة/", paths)
+        # Dubai pages are reviewed separately; do not presume a company-specific phone is wrong.
+        self.assertIn("/al-nahrayn/", paths)
+        self.assertIn("/2026/11/06/فتح-انسداد-بالوعات-الحمامات-في-دبي/", paths)
+        self.assertIn("/2026/11/06/معالجة-بطء-تصريف-البالوعات-في-دبي/", paths)
+        self.assertIn("/2026/11/06/تنظيف-خطوط-الصرف-المتصلة-بالبالوعات-ف-2/", paths)
+        self.assertIn("/2026/11/06/تسليك-مجاري-المطابخ-في-دبي-فتح-انسداد/", paths)
+        self.assertIn("/2026/11/06/تسليك-مجاري-الحمامات-في-دبي/", paths)
+        self.assertIn("/2026/11/06/تشخيص-بطء-تصريف-المجاري-في-دبي-شركة-ال/", paths)
+        self.assertIn("/2026/11/06/8544/", paths)
+        self.assertIn("/2026/11/06/8552/", paths)
         self.assertIn("/فحص-النمل-الأبيض-في-الشارقة-علامات-الإ/", paths)
         self.assertIn("/مكافحة-الحشرات-في-الشارقة-النمل-الأبي/", paths)
         self.assertIn("/علاج-الرمة-في-الشارقة/", paths)
