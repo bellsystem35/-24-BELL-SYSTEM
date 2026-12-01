@@ -1,6 +1,9 @@
 """Offline tests for identifying contextual Blogger-to-website links."""
 import unittest
-from scripts.audit_blogger import PostBodyLinks, ContactSignals, mobile_numbers
+from email.message import Message
+from unittest.mock import patch
+
+from scripts.audit_blogger import PostBodyLinks, ContactSignals, mobile_numbers, request, is_google_sorry_url
 
 
 class PostBodyLinkTests(unittest.TestCase):
@@ -49,6 +52,35 @@ class PhoneAuditTests(unittest.TestCase):
         self.assertEqual(parser.legacy_text_mentions, 1)
         self.assertEqual(parser.legacy_action_links, 1)
         self.assertEqual(parser.approved_action_links, 1)
+
+
+class BloggerThrottleTests(unittest.TestCase):
+    def test_google_sorry_hosts_only(self):
+        self.assertTrue(is_google_sorry_url("https://www.google.com/sorry/index?continue=1"))
+        self.assertTrue(is_google_sorry_url("https://google.com/sorry"))
+        self.assertFalse(is_google_sorry_url("https://www.google.com/maps"))
+        self.assertFalse(is_google_sorry_url("https://google.com.evil.example/sorry/index"))
+        self.assertFalse(is_google_sorry_url("https://bellsystem-sharjah.blogspot.com/sorry/"))
+
+    def test_http_200_google_challenge_is_not_reported_as_blog_html(self):
+        class ChallengeResponse:
+            status = 200
+            headers = Message()
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def geturl(self):
+                return "https://www.google.com/sorry/index?continue=private-query-string"
+            def read(self, size):
+                raise AssertionError("Google challenge HTML should never be read as a Blogger article")
+        with patch("scripts.audit_blogger.urlopen", return_value=ChallengeResponse()):
+            status, content, final, robots = request("https://bellsystem-sharjah.blogspot.com/")
+        self.assertEqual(status, 429)
+        self.assertEqual(content, "")
+        self.assertEqual(final, "https://www.google.com/sorry/")
+        self.assertEqual(robots, "")
+        self.assertNotIn("private-query-string", final)
 
 
 if __name__ == "__main__":
