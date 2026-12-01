@@ -29,5 +29,5 @@ jobs:
         run: python -m unittest scripts.test_blogger_mobile
       - name: Inspect at most three Blogger article paths
         env:
-          BLOG_PATHS: ${{ github.event.inputs.paths || '' }}
+          BLOG_PATHS: ${{ github.event.inputs.paths || '/2026/11/blog-post_307.html' }}
         run: python scripts/check_blogger_mobile.py
