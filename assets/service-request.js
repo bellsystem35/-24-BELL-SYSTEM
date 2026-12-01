@@ -266,8 +266,10 @@
       if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) return;
       event.preventDefault();
       const context = contextFromUrl(url);
+      const contextChanged = (context.service?.id || '') !== serviceSelect.value ||
+        context.city !== citySelect.value;
       writeContext(context, 'push', '#request');
-      applyContext(context);
+      if (contextChanged) applyContext(context);
       const firstField = serviceSelect.value ? (citySelect.value ? area : citySelect) : serviceSelect;
       firstField.focus({ preventScroll: true });
       section.scrollIntoView({ block: 'start' });

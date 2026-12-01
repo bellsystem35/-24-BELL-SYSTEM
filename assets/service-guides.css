@@ -91,6 +91,46 @@ main [id] {
   outline-offset: 3px;
 }
 
+.related-guide-intro {
+  margin: 0 0 1rem;
+  color: #475569;
+}
+
+.related-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.related-guide-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #dfe7ed;
+  border-radius: .9rem;
+  background: #fbfcfd;
+}
+
+.related-guide-card h3 {
+  margin: 0;
+  color: #075852;
+  font-size: 1.1rem;
+}
+
+.related-guide-card p {
+  margin: .35rem 0 1rem;
+  color: #475569;
+}
+
+.related-guide-card .city-links a {
+  min-height: 48px;
+}
+
+@media (max-width: 800px) {
+  .related-guide-grid { grid-template-columns: 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .card, a { transition: none; }
