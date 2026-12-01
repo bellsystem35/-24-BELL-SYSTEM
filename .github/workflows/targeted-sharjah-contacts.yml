@@ -1,0 +1,22 @@
+name: Targeted Sharjah guide contact verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/targeted-sharjah-contacts.yml'
+      - 'scripts/check_priority_wp_contacts.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Validate script syntax
+        run: python -m py_compile scripts/check_priority_wp_contacts.py
+      - name: Inspect only two priority public Sharjah URLs
+        run: python -m scripts.check_priority_wp_contacts
