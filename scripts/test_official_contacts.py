@@ -6,11 +6,16 @@ from scripts.audit_official_contacts import Contacts, PAGES, contact_destination
 class ContactAuditTests(unittest.TestCase):
     def test_selected_pages_include_termite_landing_and_inspection(self):
         paths = [path for _, path in PAGES]
-        self.assertEqual(len(paths), 10)
+        self.assertEqual(len(paths), 15)
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn("/مكافحة-النمل-الأبيض-في-الشارقة/", paths)
         self.assertIn("/فحص-النمل-الأبيض-في-الشارقة-علامات-الإ/", paths)
         self.assertIn("/مكافحة-الحشرات-في-الشارقة-النمل-الأبي/", paths)
+        self.assertIn("/علاج-الرمة-في-الشارقة/", paths)
+        self.assertIn("/خدمات-مكافحة-النمل-الأبيض-في-الشارقة/", paths)
+        self.assertIn("/مكافحة-النمل-الأبيض-في-الرحمانية-الشا/", paths)
+        self.assertIn("/مكافحة-النمل-الأبيض-في-النوف-الشارقة-ف/", paths)
+        self.assertIn("/product/مكافحة-النمل-الأبيض-في-الشارقة-bell-system/", paths)
 
     def test_emirati_number_formats(self):
         value = "052 891 3062 +971 52 891 3062 055-955-0350 971559550350"

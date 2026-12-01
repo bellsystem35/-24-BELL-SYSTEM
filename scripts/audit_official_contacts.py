@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, limited check of public WordPress contact details.
 
-This retrieves the currently served HTML from ten explicitly named URLs.
+This retrieves the currently served HTML from fifteen explicitly named URLs.
 It does not access WordPress admin, change content, or test Google indexing.
 HTTP 403/429 or network errors are inconclusive rather than SEO failures.
 """
@@ -22,6 +22,13 @@ PAGES = [
     ("الرئيسية", "/"),
     ("نموذج الحجز", "/book-service/"),
     ("المتجر", "/shop/"),
+    # Check older WordPress paths and regional pages flagged by stale search snippets.
+    # Their appearance in search is not proof that live HTML has an outdated number.
+    ("علاج الرمة - الرابط القديم", "/علاج-الرمة-في-الشارقة/"),
+    ("خدمات النمل الأبيض - الرابط القديم", "/خدمات-مكافحة-النمل-الأبيض-في-الشارقة/"),
+    ("مكافحة النمل الأبيض - الرحمانية", "/مكافحة-النمل-الأبيض-في-الرحمانية-الشا/"),
+    ("مكافحة النمل الأبيض - النوف", "/مكافحة-النمل-الأبيض-في-النوف-الشارقة-ف/"),
+    ("حجز خدمة النمل الأبيض - المنتج", "/product/مكافحة-النمل-الأبيض-في-الشارقة-bell-system/"),
     ("خدمات الصرف الصحي", "/خدمة-صرف-صحي/"),
     ("تسليك مجاري الشارقة", "/تسليك-مجاري-في-الشارقة-فتح-الانسدادات/"),
     ("تسليك مجاري المجاز", "/تسليك-مجاري-المجاز/"),
