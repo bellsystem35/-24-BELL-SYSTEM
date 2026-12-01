@@ -155,8 +155,12 @@ class Signals(HTMLParser):
             self.image_count += 1
             if not (a.get("alt") or "").strip():
                 self.images_without_alt += 1
-        if tag == "a" and (a.get("href") or "").startswith(("https://bellsystem35.com/", "http://bellsystem35.com/")):
-            self.links_official += 1
+        if tag == "a":
+            target = urlsplit(a.get("href") or "")
+            if target.scheme.lower() in ("https", "http") and (
+                target.hostname or ""
+            ).lower() in ("bellsystem35.com", "www.bellsystem35.com"):
+                self.links_official += 1
 
     def handle_endtag(self, tag):
         if tag == "title":
