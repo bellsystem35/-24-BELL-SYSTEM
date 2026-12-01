@@ -31,6 +31,16 @@ KNOWN = [
     BLOG + "/2026/06/blog-post_51.html",
 ]
 UA = "BELL-SYSTEM-Public-SEO-Audit/1.0"
+APPROVED_PHONE = "0559550350"
+LEGACY_PHONE = "0528913062"
+UAE_MOBILE = re.compile(r"(?<![0-9])(?:\\+?971[\\s.()-]*|0[\\s.()-]*)5(?:[\\s.()-]*[0-9]){8}(?![0-9])")
+
+
+def mobile_numbers(value):
+    """Normalize UAE mobile numbers in visible text and contact-action URLs."""
+    for match in UAE_MOBILE.finditer(value):
+        digits = re.sub(r"[^0-9]", "", match.group(0))
+        yield "0" + digits[3:] if digits.startswith("971") else digits
 OUTPUT = Path("blogger-public-audit.csv")
 MAX_PAGES = 16  # Sample weekly instead of repeatedly crawling every article.
 STOP_AFTER_RATE_LIMITS = 2  # Do not keep making requests when Blogger returns HTTP 429.
@@ -170,6 +180,40 @@ class PostBodyLinks(HTMLParser):
             self.div_depth = max(0, self.div_depth - 1)
 
 
+class ContactSignals(HTMLParser):
+    """Flag legacy contact details without changing anything on Blogger."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.legacy_text_mentions = 0
+        self.legacy_action_links = 0
+        self.approved_action_links = 0
+        self.ignored = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self.ignored += 1
+        if tag != "a":
+            return
+        href = (dict(attrs).get("href") or "").lower()
+        is_action = href.startswith(("tel:", "whatsapp:")) or "wa.me/" in href or "whatsapp.com/" in href
+        if not is_action:
+            return
+        numbers = set(mobile_numbers(href))
+        self.legacy_action_links += LEGACY_PHONE in numbers
+        self.approved_action_links += APPROVED_PHONE in numbers
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self.ignored = max(0, self.ignored - 1)
+
+    def handle_data(self, value):
+        if self.ignored == 0:
+            self.legacy_text_mentions += sum(
+                number == LEGACY_PHONE for number in mobile_numbers(value)
+            )
+
+
 def main():
     robots_status, robots_text, _, _ = request(BLOG + "/robots.txt")
     rp = None
@@ -224,10 +268,12 @@ def main():
         status, content, final, xrobots = request(url)
         s = Signals()
         body_links = PostBodyLinks()
+        contacts = ContactSignals()
         if status == 200:
             try:
                 s.feed(content)
                 body_links.feed(content)
+                contacts.feed(content)
             except Exception:
                 pass
         robots = "; ".join(s.meta_robots + ([xrobots] if xrobots else []))
@@ -245,6 +291,8 @@ def main():
             note.append("Noindex detected")
         if status == 200 and final != url:
             note.append("Redirected to " + final)
+        if status == 200 and (contacts.legacy_text_mentions or contacts.legacy_action_links):
+            note.append("Legacy 052 891 3062 phone: verify Blogger text and contact links")
         records.append({"url": url, "http": status or "network-error", "title": s.title.strip()[:150],
                         "canonical": canonical, "robots": robots, "description": s.description[:180],
                         "h1": s.h1_count if status == 200 else "",
@@ -256,13 +304,16 @@ def main():
                         "contextual_unique_destinations": len(body_links.destinations) if status == 200 and body_links.detected else "",
                         "contextual_nofollow_or_sponsored": body_links.nofollow_count if status == 200 and body_links.detected else "",
                         "images_missing_alt": s.images_without_alt if status == 200 else "",
+                        "legacy_phone_text": contacts.legacy_text_mentions if status == 200 else "",
+                        "legacy_phone_actions": contacts.legacy_action_links if status == 200 else "",
+                        "approved_phone_actions": contacts.approved_action_links if status == 200 else "",
                         "note": "; ".join(note)})
         if i < len(urls) - 1:
             # Respect Blogger resources; rate limits are inconclusive, not missing pages.
             time.sleep(2.5 if status != 429 else 6.0)
 
     with OUTPUT.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "h1_texts", "secondary_h1", "official_links", "post_body_detected", "contextual_official_links", "contextual_unique_destinations", "contextual_nofollow_or_sponsored", "images_missing_alt", "note"])
+        writer = csv.DictWriter(f, fieldnames=["url", "http", "title", "canonical", "robots", "description", "h1", "h1_texts", "secondary_h1", "official_links", "post_body_detected", "contextual_official_links", "contextual_unique_destinations", "contextual_nofollow_or_sponsored", "images_missing_alt", "legacy_phone_text", "legacy_phone_actions", "approved_phone_actions", "note"])
         writer.writeheader()
         writer.writerows(records)
 
@@ -272,6 +323,10 @@ def main():
     multiple_h1 = sum(int(r["h1"] or 0) > 1 for r in html_ok)
     explicit_noindex = sum("noindex" in r["robots"].lower() for r in html_ok)
     official_links = sum(int(r["official_links"] or 0) for r in html_ok)
+    legacy_phone_pages = [r for r in html_ok if int(r.get("legacy_phone_text") or 0)
+                          or int(r.get("legacy_phone_actions") or 0)]
+    legacy_phone_actions = sum(int(r.get("legacy_phone_actions") or 0) for r in html_ok)
+    approved_phone_actions = sum(int(r.get("approved_phone_actions") or 0) for r in html_ok)
     contextual_pages = [r for r in html_ok if r.get("post_body_detected") == "yes"]
     contextual_links = sum(int(r["contextual_official_links"]) for r in contextual_pages)
     repeated_heading = Counter(r.get("secondary_h1", "") for r in html_ok if r.get("secondary_h1")).most_common(1)
@@ -293,11 +348,15 @@ def main():
                     f"All official-site links in fetched HTML: {official_links} (includes header and footer).",
                     f"Official-site links in post body: {contextual_links} across {len(contextual_pages)} pages with a detected post-body container.",
                     "If the post-body marker is absent, body-link counts are unknown, not zero.",
-                    "", "| URL | HTTP | Canonical | Noindex | All official links | Links in post body | Note |",
-                    "|---|---|---|---|---:|---:|---|"])
+                    f"Pages mentioning legacy 052 891 3062: {len(legacy_phone_pages)}; "
+                    f"legacy tel/WhatsApp actions: {legacy_phone_actions}; "
+                    f"approved 055 955 0350 actions: {approved_phone_actions}.",
+                    "Phone mismatch is a CMS review item; the audit does not change phone numbers.",
+                    "", "| URL | HTTP | Canonical | Noindex | All official links | Links in post body | Old phone text/actions | Note |",
+                    "|---|---|---|---|---:|---:|---|---|"])
     for row in records:
         short = row["url"].replace(BLOG, "")
-        summary.append(f"| {short} | {row['http']} | {'yes' if row['canonical'] else 'no'} | {'yes' if 'noindex' in row['robots'].lower() else 'no'} | {row['official_links']} | {row.get('contextual_official_links', '')} | {row['note']} |")
+        summary.append(f"| {short} | {row['http']} | {'yes' if row['canonical'] else 'no'} | {'yes' if 'noindex' in row['robots'].lower() else 'no'} | {row['official_links']} | {row.get('contextual_official_links', '')} | {row.get('legacy_phone_text', '')}/{row.get('legacy_phone_actions', '')} | {row['note']} |")
     report = "\n".join(summary) + "\n"
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
