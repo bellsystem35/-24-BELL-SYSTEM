@@ -148,6 +148,8 @@
 .footer, body > footer { padding-bottom: max(86px, calc(70px + env(safe-area-inset-bottom))); }
 
 @media (max-width: 600px) {
+  /* Keep the contact bar clear of focused fields and the request preview. */
+  body:has(.request-form:focus-within) .floating { visibility: hidden; }
   .service-request { padding: 21px 17px; }
   .service-request h2 { font-size: 22px; }
   .request-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; }
