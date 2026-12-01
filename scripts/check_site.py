@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Validate GitHub Pages HTML links and basic SEO locally without network access."""
 from html.parser import HTMLParser
+from collections import Counter
+from datetime import datetime
+import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import posixpath
@@ -61,10 +65,81 @@ def target_path(current, href):
     return normalized, unquote(parsed.fragment)
 
 
+
+def check_sitemap(docs, problems):
+    """Require sitemap URLs to match the current canonical HTML pages."""
+    sitemap = ROOT / "sitemap.xml"
+    if not sitemap.is_file():
+        problems.append("sitemap.xml missing")
+        return 0
+    try:
+        root = ET.parse(sitemap).getroot()
+    except ET.ParseError as error:
+        problems.append(f"sitemap.xml is invalid XML: {error}")
+        return 0
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    if root.tag != ns + "urlset":
+        problems.append("sitemap.xml must have a sitemap namespace urlset")
+        return 0
+    listed = []
+    for entry in root.findall(ns + "url"):
+        location = entry.findtext(ns + "loc")
+        if not location or not location.startswith(BASE):
+            problems.append(f"sitemap.xml has invalid URL: {location!r}")
+        else:
+            listed.append(location)
+        lastmod = entry.findtext(ns + "lastmod")
+        if lastmod:
+            try:
+                datetime.fromisoformat(lastmod.replace("Z", "+00:00"))
+            except ValueError:
+                problems.append(f"sitemap.xml invalid lastmod for {location}: {lastmod}")
+    repeated = [url for url, n in Counter(listed).items() if n > 1]
+    if repeated:
+        problems.append(f"sitemap.xml repeats URL(s): {repeated}")
+    expected = {
+        BASE + ("" if path == "index.html" else path[:-len("index.html")])
+        for path in docs
+    }
+    actual = set(listed)
+    if expected - actual:
+        problems.append(f"sitemap.xml missing canonical URL(s): {sorted(expected - actual)}")
+    if actual - expected:
+        problems.append(f"sitemap.xml has URLs without canonical HTML pages: {sorted(actual - expected)}")
+    return len(listed)
+
+
+def check_jsonld(path, page, problems):
+    """Validate syntax and canonical destination of breadcrumb structured data."""
+    blocks = re.findall(
+        r'<script\b[^>]*\btype=["\']application/ld\+json["\'][^>]*>(.*?)</script\s*>',
+        page.raw, flags=re.IGNORECASE | re.DOTALL,
+    )
+    for block in blocks:
+        try:
+            objects = json.loads(block)
+        except json.JSONDecodeError as error:
+            problems.append(f"{path}: invalid JSON-LD: {error}")
+            continue
+        objects = objects if isinstance(objects, list) else [objects]
+        for obj in objects:
+            if not isinstance(obj, dict) or obj.get("@type") != "BreadcrumbList":
+                continue
+            items = obj.get("itemListElement", [])
+            if not isinstance(items, list) or len(items) < 2:
+                problems.append(f"{path}: BreadcrumbList requires at least two items")
+                continue
+            positions = [item.get("position") if isinstance(item, dict) else None for item in items]
+            if positions != list(range(1, len(items) + 1)):
+                problems.append(f"{path}: BreadcrumbList positions must be sequential")
+            if not page.canonical or items[-1].get("item") != page.canonical[0]:
+                problems.append(f"{path}: final breadcrumb item must equal canonical URL")
+
+
 def check():
     html_paths = sorted(p for p in ROOT.rglob("index.html") if ".git" not in p.parts)
-    if len(html_paths) != 21:
-        print("ERROR: expected 21 index pages, found", len(html_paths))
+    if not html_paths:
+        print("ERROR: no HTML pages found")
         return 1
     docs = {}
     for file in html_paths:
@@ -75,6 +150,7 @@ def check():
         docs[path] = parser
         parser.raw = raw
     problems = []
+    sitemap_urls = check_sitemap(docs, problems)
     checked = 0
     for path, page in docs.items():
         directory = "" if path == "index.html" else posixpath.dirname(path) + "/"
@@ -87,6 +163,7 @@ def check():
             problems.append(f"{path}: page has noindex")
         if OLD_PHONE.search(page.raw):
             problems.append(f"{path}: old contact phone appears")
+        check_jsonld(path, page, problems)
         for _, href in page.refs:
             try:
                 target = target_path(path, href)
@@ -101,11 +178,11 @@ def check():
                 problems.append(f"{path}: missing file {href} -> {target_file}")
             elif fragment and target_file in docs and fragment not in docs[target_file].ids:
                 problems.append(f"{path}: missing anchor {href} -> {target_file}#{fragment}")
-    print(f"Checked {len(docs)} HTML pages and {checked} local links/assets")
+    print(f"Checked {len(docs)} HTML pages, {sitemap_urls} sitemap URLs and {checked} local links/assets")
     if problems:
         print("\n".join("ERROR: " + p for p in problems))
         return 1
-    print("PASS: canonical, H1, noindex, contact phone, local files and anchors")
+    print("PASS: sitemap, canonical, H1, noindex, JSON-LD, phone, local files and anchors")
     return 0
 
 
