@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '25 5 * * 1'
   workflow_dispatch:
+    inputs:
+      include_blogger:
+        description: 'Explicitly include Blogger links (only when troubleshooting, stop on HTTP 429)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -20,5 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check important official and Blogger destinations
+      - name: Check official links (Blogger only when explicitly selected)
+        env:
+          INCLUDE_BLOGGER: ${{ github.event_name == 'workflow_dispatch' && inputs.include_blogger || 'false' }}
         run: python scripts/audit_external_links.py
