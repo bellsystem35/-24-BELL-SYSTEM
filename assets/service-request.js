@@ -29,7 +29,7 @@
   const cities = { sharjah: 'الشارقة', dubai: 'دبي' };
   const form = document.createElement('form');
   form.className = 'request-form';
-  form.setAttribute('aria-label', 'تجهيز طلب الخدمة عبر واتساب');
+  form.setAttribute('aria-label', 'تجهيز طلب الخدمة');
   form.noValidate = true;
   // Controls intentionally have no names: no native GET submission can expose their values.
   // The form is mounted only after its submit handler has been attached.

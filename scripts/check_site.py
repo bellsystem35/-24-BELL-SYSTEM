@@ -23,6 +23,8 @@ class Page(HTMLParser):
         self.ids = set()
         self.refs = []
         self.canonical = []
+        self.description = []
+        self.city_contacts = {}
         self.h1 = 0
         self.noindex = False
 
@@ -30,6 +32,8 @@ class Page(HTMLParser):
         a = dict(attrs)
         if "id" in a:
             self.ids.add(a["id"])
+        if tag == "a" and a.get("id") in {"whatsapp-dubai", "whatsapp-sharjah"}:
+            self.city_contacts[a["id"]] = a.get("href") or ""
         if tag == "h1":
             self.h1 += 1
         if tag in {"a", "link", "script", "img", "iframe", "source"}:
@@ -38,8 +42,13 @@ class Page(HTMLParser):
                     self.refs.append((name, a[name]))
         if tag == "link" and "canonical" in (a.get("rel") or "").lower().split():
             self.canonical.append(a.get("href"))
-        if tag == "meta" and (a.get("name") or "").lower() == "robots":
-            self.noindex |= "noindex" in (a.get("content") or "").lower()
+        if tag == "meta":
+            name = (a.get("name") or "").lower()
+            content = (a.get("content") or "").strip()
+            if name == "robots":
+                self.noindex |= "noindex" in content.lower()
+            elif name == "description":
+                self.description.append(content)
 
 
 def target_path(current, href):
@@ -152,6 +161,7 @@ def check():
     problems = []
     sitemap_urls = check_sitemap(docs, problems)
     checked = 0
+    descriptions = {}
     for path, page in docs.items():
         directory = "" if path == "index.html" else posixpath.dirname(path) + "/"
         expected_canonical = BASE + directory
@@ -163,14 +173,26 @@ def check():
             problems.append(f"{path}: page has noindex")
         if OLD_PHONE.search(page.raw):
             problems.append(f"{path}: old contact phone appears")
+        if len(page.description) != 1 or not page.description[0]:
+            problems.append(f"{path}: expected a single non-empty meta description")
+        elif page.description[0] in descriptions:
+            problems.append(f"{path}: meta description duplicates {descriptions[page.description[0]]}")
+        else:
+            descriptions[page.description[0]] = path
+        if "dubai" in page.ids and path != "index.html":
+            dubai = urlsplit(page.city_contacts.get("whatsapp-dubai", ""))
+            sharjah = urlsplit(page.city_contacts.get("whatsapp-sharjah", ""))
+            if (dubai.scheme, dubai.hostname) != ("https", "bellsystem35.com") or dubai.path in ("", "/"):
+                problems.append(f"{path}: the Dubai CTA must point to an official service page")
+            if (sharjah.scheme, sharjah.hostname, sharjah.path) != ("https", "wa.me", "/971559550350"):
+                problems.append(f"{path}: the Sharjah CTA must retain the published WhatsApp recipient")
+        if path.startswith("insulation-") and "dubai" in page.ids:
+            problems.append(f"{path}: insulation guides must serve Sharjah only")
         if path == "services/index.html":
-            # A Dubai-branded WhatsApp CTA must never silently route to Sharjah's phone.
-            mismatches = re.findall(
-                r'<a\b[^>]*href=["\']https://wa\.me/971559550350[^"\']*["\'][^>]*>\s*واتساب دبي\s*</a>',
-                page.raw, flags=re.IGNORECASE,
-            )
-            if mismatches:
-                problems.append(f"{path}: {len(mismatches)} Dubai WhatsApp CTA(s) use Sharjah recipient")
+            # Avoid a directory CTA explicitly labeled for Dubai using the Sharjah number.
+            if re.search(r'<a\b[^>]*href=["\']https://wa\.me/971559550350[^"\']*["\'][^>]*>\s*واتساب دبي\s*</a>',
+                         page.raw, flags=re.IGNORECASE):
+                problems.append(f"{path}: a Dubai WhatsApp CTA uses the Sharjah recipient")
         check_jsonld(path, page, problems)
         for _, href in page.refs:
             try:
@@ -190,7 +212,7 @@ def check():
     if problems:
         print("\n".join("ERROR: " + p for p in problems))
         return 1
-    print("PASS: sitemap, canonical, H1, noindex, JSON-LD, phone, local files and anchors")
+    print("PASS: sitemap, canonical, descriptions, H1, noindex, JSON-LD, contact routing, local files and anchors")
     return 0
 
 
