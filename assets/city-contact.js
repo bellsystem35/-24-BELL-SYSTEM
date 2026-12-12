@@ -16,7 +16,7 @@
     if (!Object.hasOwn(cityLinks, city) || city === selectedCity) return;
 
     selectedCity = city;
-    const label = city === 'dubai' ? 'واتساب دبي' : 'واتساب الشارقة';
+    const label = cityLinks[city].textContent.trim();
     generalLinks.forEach(link => {
       link.href = cityLinks[city].href;
       link.textContent = label;
