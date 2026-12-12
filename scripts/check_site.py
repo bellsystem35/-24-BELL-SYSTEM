@@ -188,11 +188,12 @@ def check():
                 problems.append(f"{path}: the Sharjah CTA must retain the published WhatsApp recipient")
         if path.startswith("insulation-") and "dubai" in page.ids:
             problems.append(f"{path}: insulation guides must serve Sharjah only")
-        if path == "services/index.html":
-            # Avoid a directory CTA explicitly labeled for Dubai using the Sharjah number.
-            if re.search(r'<a\b[^>]*href=["\']https://wa\.me/971559550350[^"\']*["\'][^>]*>\s*واتساب دبي\s*</a>',
-                         page.raw, flags=re.IGNORECASE):
-                problems.append(f"{path}: a Dubai WhatsApp CTA uses the Sharjah recipient")
+        for _, href in page.refs:
+            if href.startswith("https://wa.me/971559550350") and "دبي" in unquote(href):
+                problems.append(f"{path}: a Dubai message uses the Sharjah WhatsApp recipient")
+        if re.search(r'<a\b[^>]*href=["\']https://wa\.me/971559550350[^"\']*["\'][^>]*>\s*واتساب دبي\s*</a>',
+                     page.raw, flags=re.IGNORECASE):
+            problems.append(f"{path}: a Dubai WhatsApp CTA uses the Sharjah recipient")
         check_jsonld(path, page, problems)
         for _, href in page.refs:
             try:
